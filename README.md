@@ -19,9 +19,8 @@ Credit Memo/
 │   ├── atlas-mock-data.json           Atlas data for the static render test
 │   ├── render.py                      Static render script (template + data → HTML)
 │   └── atlas-rendered.html            Output of render.py (re-runnable)
-└── truist-credit-memo-agent/          ← THIS folder zips for Cowork upload
+└── truist-credit-memo-agent/          ← Plugin source (referenced by marketplace.json)
     ├── .claude-plugin/plugin.json
-    ├── .mcp.json
     ├── settings.json
     ├── agents/credit-memo.md
     ├── skills/
@@ -37,9 +36,13 @@ Credit Memo/
 
 ## Prerequisites
 
-- Claude Code installed (`brew install claude` or per https://code.claude.com/docs/en/installation)
-- `BOOM_API_KEY` environment variable (for the Boom REST API)
-- Access to a Salesforce sandbox with the BankingGPT (nCino-overlaid) org for the live demo (not required for local testing)
+The plugin defines methodology + skills + branding only. Data source connections are configured at the **Cowork user level** (not in the plugin), so they can vary per deployment / per user. You need:
+
+- **Claude Code** installed (`brew install claude` or per https://code.claude.com/docs/en/installation)
+- **Salesforce Hosted MCP connector** at the Cowork user level — pointing at the BankingGPT sandbox (or a production Truist Salesforce org), with an External Client App configured for Authorization Code + PKCE + JWT, scope `mcp_api`
+- **Gmail connector** at the Cowork user level — OAuth to the demo Gmail inbox where staged borrower emails arrive
+- **`BOOM_API_KEY`** environment variable in Cowork — bearer token for the Boom REST API
+- **`anthropic-skills` plugin** installed in Cowork — provides the `pdf` skill the memo uses for HTML → PDF conversion
 
 ---
 
@@ -67,7 +70,7 @@ claude --plugin-dir ./truist-credit-memo-agent
 In the Claude Code session that opens:
 - Run `/help` — you should see `credit-memo` listed under the plugin namespace and the two skills (`truist-credit-memo-agent:commercial-credit-memo`, `truist-credit-memo-agent:boom-spreading`)
 - Run `/agents` — you should see `credit-memo` listed
-- Run `/mcp` — you should see `salesforce` listed (will need OAuth completion if not already linked)
+- Run `/mcp` — you should see your user-level connectors (Salesforce, Gmail). The plugin itself ships no MCP servers; it expects these at the Cowork user level.
 
 If the plugin fails to load, the error message identifies the broken file (usually a YAML frontmatter issue or a path typo). Re-run after fix; `/reload-plugins` picks up changes without restarting.
 
@@ -130,7 +133,7 @@ In Cowork:
 2. Click "Upload personal plugin"
 3. Select `truist-credit-memo-agent.zip`
 4. Once installed, the `credit-memo` agent activates as the main thread (per `settings.json`)
-5. Verify the `salesforce` MCP connector authorizes; verify `BOOM_API_KEY` is configured in the Cowork environment
+5. Verify the user-level Salesforce Hosted MCP and Gmail connectors are authorized; verify `BOOM_API_KEY` is configured in the Cowork environment
 
 ---
 

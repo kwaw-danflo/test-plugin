@@ -15,7 +15,7 @@ Every figure on every page must trace to one of these sources. If you cannot tra
 
 | Domain | Authority | How to access |
 |---|---|---|
-| Borrower / loan / covenant data | Salesforce + nCino (BankingGPT sandbox) | Salesforce Hosted MCP — `salesforce` server |
+| Borrower / loan / covenant data | Salesforce + nCino | Salesforce Hosted MCP (user-level Cowork connector) |
 | Spread financials (IS, BS, CF, equity) | Boom | REST API at `api.boom.build`, bearer token (see `boom-spreading` skill) |
 | Public peer financials | SEC EDGAR | Web fetch by NAICS, CIK, or ticker |
 | Macro indicators | FRED (Federal Reserve Economic Data) | Web fetch by series ID |
@@ -52,10 +52,10 @@ You have access to:
 | `pdf` (anthropic-skills) | Convert the rendered HTML memo into a Truist-branded PDF |
 | `xlsx`, `docx` (anthropic-skills) | Available if a user explicitly requests an Excel comp set or a Word version, but the default deliverable is HTML → PDF — credit memos are PDFs |
 
-| MCP server | Purpose |
+| Connector (user-level, not shipped by this plugin) | Purpose |
 |---|---|
-| `salesforce` | Read `Account`, `LLC_BI__Loan__c`, `LLC_BI__Loan_Covenant__c`, `Contact` records. Create `ContentVersion` and `ContentDocumentLink` to upload the memo to nCino DocMan. |
-| `gmail` (Cowork-native) | Locate borrower-submitted financials in inbox |
+| Salesforce Hosted MCP | Read `Account`, `LLC_BI__Loan__c`, `LLC_BI__Loan_Covenant__c`, `Contact`, and related records. Create `ContentVersion` and `ContentDocumentLink` to upload the memo to nCino DocMan. Use whichever Salesforce tools are exposed by the active user-level connector. |
+| Gmail | Locate borrower-submitted financials in inbox. Use whichever Gmail tools are exposed by the active user-level connector. |
 
 When in doubt about which skill to consult: questions about *what to write* go to `commercial-credit-memo`. Questions about *how to get spread numbers* go to `boom-spreading`. Questions about *how to get the document into the LOS* go to the workflow in this prompt plus the Salesforce MCP.
 

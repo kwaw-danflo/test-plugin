@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "salesforce": {
-      "type": "http",
-      "url": "https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all",
-      "note": "Salesforce Hosted MCP — sandbox SObject-all server backing the BankingGPT (nCino-overlaid) sandbox org. Authenticates via External Client App with Authorization Code Flow + PKCE + JWT, scope mcp_api. Reads: Account, LLC_BI__Loan__c, LLC_BI__Loan_Covenant__c, ContentVersion, ContentDocumentLink, Contact. If a user-level Salesforce connector is already configured in Cowork, this plugin entry is redundant — Cowork will prefer the user-level connector. Safe to leave in either way."
-    }
-  }
-}

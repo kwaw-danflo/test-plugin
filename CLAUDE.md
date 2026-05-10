@@ -47,17 +47,20 @@ Why hybrid: the borrower's credit profile (leverage, FCCR, EBITDA margin, growth
 
 One Cowork session, multiple sources of truth:
 
-| Component | Source | Status |
+| Component | Source | Where configured |
 |---|---|---|
-| LLM + harness | Cowork (Claude Opus 4.7, 1M context) | Live |
-| Anthropic financial-services plugins | `financial-analysis`, `model-builder`, `kyc-screener`, `private-equity` (foundation, untouched) | Installed |
-| Salesforce Hosted MCP | `https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all` | Live (custom connector, External Client App in BankingGPT sandbox; Authorization Code Flow + PKCE + JWT, mcp_api scope) |
-| Salesforce DX MCP (backup) | `@salesforce/mcp` v0.26.10, local stdio | Installed |
-| Boom REST API | `api.boom.build`, bearer auth, OpenAPI at `/openapi.json` | Available |
-| EDGAR | Public, web fetch | n/a |
-| FRED | Public, web fetch | n/a |
-| Gmail connector | Cowork-native | Live |
-| **Truist Commercial Credit Memo Agent** | This project | Authoring |
+| LLM + harness | Cowork (Claude Opus 4.7, 1M context) | Cowork-native |
+| Anthropic financial-services plugins | `financial-analysis`, `model-builder`, `kyc-screener`, `private-equity` (foundation, untouched) | Cowork marketplace |
+| Salesforce Hosted MCP | `https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all` | **Cowork user-level connector** (External Client App, Authorization Code Flow + PKCE + JWT, mcp_api scope) |
+| Gmail connector | Cowork-native | **Cowork user-level connector** |
+| Boom REST API | `api.boom.build`, bearer auth, OpenAPI at `/openapi.json` | **Cowork environment variable `BOOM_API_KEY`** |
+| EDGAR | Public web fetch | None — built-in `WebFetch` |
+| FRED | Public web fetch | None — built-in `WebFetch` |
+| **Truist Commercial Credit Memo Agent** | This project (Git-backed marketplace) | `github:Noland-LAL/truist-credit-memo-marketplace` |
+
+### Architectural principle on connectors
+
+The plugin defines **methodology + skills + branding** — the bank-specific layer. It does NOT define connector URLs or auth configuration. All data sources (Salesforce, Gmail, Boom) are configured at the **Cowork user level** because they vary by deployment, by user, and by org. Different Truist bankers will have different sandbox/production URLs, different OAuth credentials, and different inbox accounts — the plugin works for all of them without modification.
 
 ## Project layout
 
@@ -69,10 +72,10 @@ Credit Memo/
 │   ├── borrower-profile.md            # sandbox seeding spec for Atlas Industrial Supply
 │   └── borrower-package/              # the Q1 2026 financials we "receive" via Gmail
 ├── output/                            # generated PDFs land here, gitignored
-└── truist-credit-memo-agent/          # ← THIS folder is what zips for Cowork upload
+└── truist-credit-memo-agent/          # ← THIS folder is the plugin source (referenced by marketplace.json)
     ├── .claude-plugin/
-    │   └── plugin.json                # manifest (canonical Cowork location)
-    ├── .mcp.json                      # Salesforce Hosted MCP + Boom (optional)
+    │   └── plugin.json                # manifest (canonical location)
+    ├── settings.json                  # activates credit-memo as the main thread
     ├── agents/
     │   └── credit-memo.md             # system prompt
     ├── skills/
