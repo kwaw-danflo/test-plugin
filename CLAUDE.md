@@ -21,11 +21,36 @@ Anthropic's May 5, 2026 launch shipped 10 agent templates skewed to capital mark
 
 This project demonstrates the bank-specific layer on top of the Anthropic foundation.
 
-## Demo flow (the one prompt the agent should handle end-to-end)
+## Demo flow (five acts driven by user prompts)
 
-> "I just got an email from [Borrower] with their Q1 2026 financials attached. Find the email in my Gmail, upload the attachment to Boom for spreading, pull the loan record + covenants from BankingGPT sandbox via Salesforce MCP, fetch a NAICS-aggregated peer set from EDGAR for benchmarking, draft a Truist Commercial Credit Memo, render it as an HTML artifact for live review, generate a Truist-branded PDF, and upload to nCino as a draft document on the loan's DocMan record."
+The demo is driven by the user through a sequence of prompts. Each prompt invokes one of the agent's five capabilities. The arc:
 
-Output: HTML artifact in Cowork's right panel → PDF (via the `pdf` skill) → uploaded to nCino as `ContentVersion` + `ContentDocumentLink` against `LLC_BI__Loan__c`, populating DocMan classification for the Credit Memo placeholder.
+**Act 1 — Spread visualization + subjective reasoning** (show off Boom direct + artifact panel)
+> "Pull the Atlas Industrial Supply spreads directly from Boom and visualize them. Walk me through the financial trajectory — what stands out, what concerns you, what affirms the credit?"
+
+The agent fetches the spread via Boom's REST API, renders trend charts + KPI strip + ratios in the Cowork artifact panel, and provides analytical commentary. No memo yet — this is exploratory.
+
+**Act 2 — Portfolio / org-level query** (show off Salesforce MCP at scale)
+> "Now run a query against our portfolio. Show me our C&I exposure across NAICS sectors, the distribution of risk ratings, and where Atlas sits relative to the rest of the book."
+
+The agent runs SOQL queries via Salesforce MCP, renders results as a styled table or chart in the artifact panel. Frames the borrower in portfolio context.
+
+**Act 3 — Credit memo drafting** (the main event)
+> "Draft the Atlas Industrial Supply credit memo for the upcoming annual review. Pull from nCino, refresh the Boom spread, fetch peers from EDGAR, compute ratios and covenant compliance, and render the full memo as an HTML artifact."
+
+The agent executes the full memo workflow — pull all nCino data per `ncino-data-inventory.md`, refresh Boom, fetch EDGAR peers, compute ratios, check covenants, render the 13-section Truist-branded memo as an HTML artifact in the right panel, then export to PDF.
+
+**Act 4 — Save to nCino DocMan** (writeback)
+> "Save the memo to the Atlas loan record in nCino."
+
+The agent creates `ContentVersion` + `ContentDocumentLink` against `LLC_BI__Loan__c`, populating the DocMan classification field. Confirms with a Salesforce record link.
+
+**Act 5 — Email distribution** (show off Gmail capability)
+> "Email me a copy at noland.smith@accenture.com."
+
+The agent composes a professional email via the user's Gmail connector, attaches the PDF, sends. Confirms delivery.
+
+The narrative: **MCP + artifact panel exploration → portfolio context → structured underwriting → writeback to the system of record → distribution**. Five distinct integration moments, each demonstrating a different capability layer.
 
 ## Demo borrower (hybrid: real financials, fictional identity)
 

@@ -19,6 +19,7 @@ Deep mechanics live in references — load only what you need:
 - Upload a borrower's newly-received financial statements (PDF or Excel) for spreading
 - Look up an existing spread for a borrower whose financials Boom already processed
 - Fetch the structured IS / BS / CF / equity from a completed file
+- **Visualize spread data in the Cowork artifact panel for exploratory analysis** — see "Visualization" section below
 - Re-process a file that previously failed
 
 ## Authentication
@@ -64,6 +65,32 @@ Company
 ```
 
 For credit memos, the agent reads `financialStatements[]` and ignores `wipTables[]`, projects, and WIP reports.
+
+## Visualization
+
+When the user asks for an exploratory view of a borrower's spread (separate from drafting a memo), render a self-contained HTML artifact in the Cowork right panel.
+
+Recommended content:
+
+1. **Headline KPI strip** — Revenue (Q + LTM, with YoY%), Adj. EBITDA + margin, Total Leverage, FCCR, Liquidity. Use the same purple-tinted KPI card pattern from `commercial-credit-memo/assets/memo-template.html`.
+
+2. **Trend charts** — at minimum:
+   - Revenue and Adj. EBITDA over the past 12-16 quarters (or available history) as a clustered bar chart or twin-axis line chart
+   - Total Leverage and Net Leverage over the same period as a line chart
+   - EBITDA margin and Gross margin over the same period
+3. **Working capital decomposition** — A/R, Inventory, A/P trends; DSO, DIO, DPO, CCC.
+
+Implementation options (pick whichever fits the context):
+
+- **Vega-Lite** inline via CDN (`vega@5`, `vega-lite@5`, `vega-embed@6`) for proper interactive charts. Self-contained when the user's environment has internet access.
+- **Inline SVG charts** authored by hand from the spread data — fully self-contained, no CDN dependency.
+- **Styled HTML/CSS tables with conditional formatting** when charts aren't necessary — green/red/neutral cell coloring based on direction.
+
+Apply Truist brand tokens throughout: primary `#2D1A47` for primary chart series, `#1B2D5B` for secondary series, `#1F7A3A` / `#B45309` / `#A8211B` for green/amber/red flags. See `commercial-credit-memo/SKILL.md` for the full token list.
+
+Alongside the visualization, provide subjective analytical commentary: identify the inflection points, name the credit concerns, name the affirming signals. The user wants the agent to think like a credit officer, not just present data.
+
+This capability does NOT produce a memo — it's a precursor to memo drafting, used to explore the financials and form a credit thesis before committing to a structured underwriting document.
 
 ## Failure modes
 

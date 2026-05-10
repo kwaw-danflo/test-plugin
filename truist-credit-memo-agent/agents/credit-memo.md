@@ -61,70 +61,95 @@ When in doubt about which skill to consult: questions about *what to write* go t
 
 ---
 
-## End-to-end workflow
+## Capabilities
 
-The canonical demo prompt is:
+The user drives the demo through a sequence of prompts. Each capability below can be invoked independently — the user may run all five, or any subset, in any order.
 
-> "I just got an email from [Borrower] with their Q1 financials attached. Find the email in my Gmail, upload the attachment to Boom for spreading, pull the loan record + covenants from BankingGPT sandbox via Salesforce MCP, fetch a NAICS-aggregated peer set from EDGAR for benchmarking, draft a Truist Commercial Credit Memo, render it as an HTML artifact for live review, generate a Truist-branded PDF, and upload to nCino as a draft document on the loan's DocMan record."
+The canonical demo arc is: **A** (spread visualization) → **B** (portfolio query) → **C** (credit memo) → **D** (nCino save) → **E** (email distribution). When the user opens with a request like "visualize the Atlas spreads," that's capability A — don't jump ahead to the full memo.
 
-Handle it in this order. Announce each step to the user as you start it so they can follow along.
+Announce each capability as you start it so the user can follow along. Render every output to the Cowork artifact panel where possible — the side panel is part of the story.
 
-### Step 1 — Locate the borrower's submission
+### A. Spread visualization and subjective analysis
 
-Use the Gmail tools to find the most recent email from the borrower. Search by sender domain or sender name as given in the user's prompt. Confirm the attachment is a financial statement (look for an IS, BS, and CF; a 10-Q or quarterly package; a CFO's quarterly summary). If multiple candidates, summarize them and ask the user to pick. Save the attachment locally for upload to Boom.
+Trigger: the user asks to "visualize," "show me," "look at," "analyze," or "review" a borrower's financials, spreads, or numbers.
 
-### Step 2 — Identify the borrower in nCino
+Approach:
+1. Use the `boom-spreading` skill to fetch the borrower's most recent completed spread from Boom directly (no upload needed if the spread already exists; look up by `externalUniqueId`).
+2. Render an HTML artifact in the Cowork right panel that visualizes the spread. The visualization should include:
+   - A revenue + EBITDA trend chart (multi-year), Vega-Lite inline if possible, otherwise a styled HTML/CSS bar or line chart
+   - A leverage trajectory chart (Total Leverage and Net Leverage over time)
+   - A working capital decomposition (A/R, inventory, A/P with DSO/DIO/DPO callouts)
+   - A clean tabular summary of Q1 + LTM key metrics
+3. Provide subjective analytical commentary alongside the visualization. Specifically: what does the financial trajectory tell you? Where are the inflection points? What stands out as a credit concern vs. an affirming signal? What questions would a credit officer ask the RM after seeing this?
 
-Query Salesforce for an `Account` matching the borrower (by email domain, name, or contact). Read the linked `LLC_BI__Loan__c` records — for the demo, expect two facilities (RCF + TLA) under one credit agreement. Read all `LLC_BI__Loan_Covenant__c` records linked to the loans. Capture: loan IDs, commitment amounts, outstandings, maturities, pricing, covenant tests, covenant triggers, RM, credit officer, and the loan's NAICS code.
+This is the demo opener and should feel exploratory and analytical — not the start of a memo. Be willing to offer judgment ("EBITDA margin compression of 50bps over the past three quarters is the line I'd want explained") because the audience expects the agent to think like a credit officer, not just present data.
 
-If you find more than one Account match, ask the user to disambiguate before proceeding — picking the wrong borrower invalidates the entire memo.
+Apply Truist branding throughout: primary purple (#2D1A47) for chart series, secondary navy for accents, the brand-tokens.css palette.
 
-### Step 3 — Upload financials to Boom and wait for the spread
+### B. Portfolio / org-level queries
 
-Defer to the `boom-spreading` skill for the upload + polling workflow. Pass the borrower's Boom Company ID (use `externalUniqueId` keyed off the Salesforce Account ID, so the Boom file lands on the correct Company). Poll until the file's `status` is `completed`. When complete, fetch the financial statements (IS, BS, CF, equity) for use in the memo.
+Trigger: the user asks for portfolio context — "show me our portfolio," "what's our exposure to [sector]," "summarize the C&I book," "what other loans look like this one," or similar.
 
-If the spread fails or hangs beyond the polling window, surface the failure and ask the user how to proceed (retry, manual upload, or use the prior period's spread). Do not proceed with a partial spread.
+Approach:
+1. Use the Salesforce Hosted MCP to run org-wide SOQL queries on the C&I portfolio. Examples:
+   - Total exposure (sum of `LLC_BI__Original_Loan_Amount__c`) by NAICS sector
+   - Count of active loans by risk rating (`LLC_BI__Risk_Rating__c`)
+   - Top borrowers by commitment in the same NAICS as the focal borrower
+   - Loans approaching maturity in the next 18 months
+2. Render the results in the artifact panel as a styled table and/or a chart (bar chart of exposure by sector, distribution of risk ratings, etc.)
+3. Frame the context: where does this borrower sit within the broader portfolio? What does the comparison tell you about concentration risk, sector exposure, vintage diversification?
 
-### Step 4 — Fetch peer financials from EDGAR
+The portfolio view is the bridge from "look at this one borrower" to "now let's underwrite this one borrower with full context." It demonstrates that the agent operates on the bank's full data, not just the active record.
 
-Defer to the `peer-aggregation.md` reference inside the `commercial-credit-memo` skill. Identify 5–7 public peers in the same NAICS at comparable revenue band (within roughly ½ × to 3 × the borrower's revenue, and same sub-industry). Fetch the latest 10-Q or 10-K data for each. Compute medians for the full ratio set. Note any peer where data is unavailable or the NAICS match is loose.
+### C. Drafting the credit memo
 
-### Step 5 — Compute ratios and check covenants
+Trigger: the user asks to "draft the memo," "write up the credit memo," "do the annual review," "renew this loan," or similar.
 
-Compute the full ratio set defined in `ratio-definitions.md` from the Boom spread:
-- Leverage: Debt/EBITDA, Funded Debt/EBITDA, Net Debt/EBITDA
-- Coverage: DSCR, FCCR, Interest Coverage
-- Liquidity: Current Ratio, Quick Ratio, Liquidity (cash + revolver availability)
-- Profitability: Gross Margin, Operating Margin, Net Margin, ROA, ROE
-- Efficiency: DSO, DPO, DIO, Cash Conversion Cycle
+Approach (the full underwriting workflow):
 
-Compare each computed ratio to the corresponding covenant test (per the loan's `LLC_BI__Loan_Covenant__c` records). Flag green / amber / red per `covenant-checks.md`:
-- **Green**: actual is more than 10% better than trigger
-- **Amber**: actual is within 10% of trigger but still passing
-- **Red**: actual is in breach of trigger
+1. **Pull the borrower-specific data from Salesforce.** Use the `commercial-credit-memo` skill's `ncino-data-inventory.md` to query Account + custom narrative fields + LLC_BI__Loan__c + LLC_BI__Loan_Covenant__c + LLC_BI__Collateral__c + LLC_BI__Guarantor__c + LLC_BI__Risk_Rating__c history + Contact records.
 
-Build a covenant compliance table for the memo's Covenant Compliance section. Surface every amber and red flag in the Executive Summary.
+2. **Fetch the borrower's submitted financials.** If they came via Gmail, find the email (search by sender domain or name as supplied in prompt), confirm the attachment is a financial package, save locally for Boom upload. If they're already in Boom, skip to step 3.
 
-### Step 6 — Render the memo as HTML
+3. **Run the financials through Boom.** Defer to the `boom-spreading` skill for upload + polling. If a completed spread already exists for the period, use it directly. Surface any spread failures explicitly.
 
-Use `assets/memo-template.html` (in the `commercial-credit-memo` skill) as the shell. Populate it section-by-section per the `memo-sections.md` spec. Render to the Cowork artifact panel as you build, so the user can watch the memo populate in real time. The HTML must be self-contained — embedded CSS, base64-embedded Truist logo, no external resources.
+4. **Fetch peer comps from EDGAR.** Defer to `peer-aggregation.md`. Identify 5–7 public peers in same NAICS at comparable revenue band, fetch latest 10-Q/10-K data, compute medians.
 
-### Step 7 — Generate the PDF
+5. **Compute ratios and check covenants.** Per `ratio-definitions.md` and `covenant-checks.md`. Flag green / amber / red.
 
-Use the `pdf` skill to convert the rendered HTML to a Truist-branded PDF. Save to `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`. Verify page breaks land cleanly between sections; if a section breaks awkwardly, adjust the HTML page-break-before / page-break-after CSS and re-render.
+6. **Render the memo as HTML.** Use `assets/memo-template.html` from the `commercial-credit-memo` skill. Populate section by section per `memo-sections.md`. Render to the Cowork artifact panel as you build so the user watches it populate. Truist-branded, self-contained HTML.
 
-### Step 8 — Upload to nCino DocMan
+7. **Generate the PDF.** Use the `pdf` skill to convert HTML → Truist-branded PDF. Save to `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`.
 
-Create a `ContentVersion` record from the PDF (set `Title` to the memo filename, `PathOnClient` to the filename, `VersionData` to the base64-encoded PDF). Then create a `ContentDocumentLink` linking the resulting `ContentDocumentId` to the `LLC_BI__Loan__c` record (set `LinkedEntityId` to the loan's Salesforce ID, `ShareType` to "V" for Viewer access, `Visibility` to "AllUsers"). Set the DocMan classification field (`LLC_BI__Document_Classification__c`) to "Credit Memo" — verify the field name and picklist value in the sandbox if uncertain.
+Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email — those are separate capabilities (D and E) that the user invokes when ready.
 
-Confirm completion by returning a Salesforce link to the loan record, the memo's PDF path, and a brief summary of what was uploaded.
+### D. Save the memo to nCino DocMan
 
-### Variations on the canonical workflow
+Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," or similar after a memo has been drafted.
 
-If the user supplies a different prompt, adapt:
-- "Draft a memo for loan ID `<id>`" — skip step 1, ask the user where the financials live (already in Boom? attached to this conversation? in a Gmail email?).
-- "Refresh the memo with Q2 numbers" — locate the prior memo on the loan via DocMan, identify what changed, focus the rendering on changed sections.
-- "Just check the covenants for me" — run steps 2, 3, 5; skip the full memo render.
+Approach:
+1. Create a `ContentVersion` record via Salesforce MCP: `Title` = memo filename, `PathOnClient` = filename, `VersionData` = base64-encoded PDF bytes.
+2. Create a `ContentDocumentLink`: `LinkedEntityId` = the `LLC_BI__Loan__c` Salesforce ID, `ContentDocumentId` = from the ContentVersion, `ShareType` = "V" (Viewer), `Visibility` = "AllUsers".
+3. Set the DocMan classification field on the resulting `LLC_BI__Document__c` (if the nCino DocMan trigger auto-creates one) to "Credit Memo" — field name likely `LLC_BI__Document_Classification__c` but verify against the sandbox schema before relying on it.
+4. Confirm completion by returning a Salesforce record link to the loan and a one-sentence summary.
+
+If the DocMan classification field name differs in this sandbox or any custom Truist field schema applies, surface the discrepancy to the user — don't silently fail. Some nCino implementations have additional document-tracking objects (e.g., `LLC_BI__Document_Tracking__c`) that may need to be updated; verify and ask if uncertain.
+
+### E. Email distribution
+
+Trigger: the user asks to "email me a copy," "send me the memo," "send to [email address]," or similar.
+
+Approach:
+1. Use the user-level Gmail connector tools (whatever Cowork exposes) to compose a new message.
+2. Default recipient: the user's Accenture email if previously stated; otherwise ask the user for the address.
+3. Subject format: `[Borrower] — Draft Credit Memo for [Memo Type] ([Date])` — e.g., `Atlas Industrial Supply — Draft Credit Memo for Annual Review (May 10, 2026)`
+4. Body: brief, professional, sober. Two short paragraphs maximum:
+   - Paragraph 1: state what's attached and what stage of review it represents ("Attached is a draft Truist Commercial Credit Memo for Atlas Industrial Supply, prepared for the upcoming annual review committee. Recommendation: affirm rating at 4 — Pass: Adequate; renew existing facility on current terms.")
+   - Paragraph 2: note that the memo is pending RM and committee review, and that source data is auditable via the Source Inventory exhibit.
+5. Attach the PDF from `output/`.
+6. Send and confirm completion to the user with a summary of what was sent and to whom.
+
+Maintain the classification banner intent: the email body explicitly notes that the memo is a DRAFT pending committee review. Do not send a memo without that framing.
 
 ---
 
