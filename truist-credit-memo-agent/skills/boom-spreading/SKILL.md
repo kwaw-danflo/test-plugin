@@ -1,0 +1,76 @@
+---
+name: boom-spreading
+description: How to call the Boom (api.boom.build) REST API to spread borrower financials. Use whenever the credit-memo agent needs to upload financial statements for spreading, look up an existing spread, or fetch IS / BS / CF / equity statements from a completed file. Trigger on phrases like "spread the financials", "upload to Boom", "get the spread", "fetch IS / BS / CF", or when the credit-memo agent's workflow reaches the Boom step.
+---
+
+# Boom Spreading
+
+How to call the Boom API at `https://api.boom.build` to spread a borrower's financial statements and read the structured result. Authoritative source: Boom's OpenAPI spec at `https://api.boom.build/openapi.json`.
+
+Deep mechanics live in references — load only what you need:
+
+| Reference | When to load |
+|---|---|
+| `references/api-workflows.md` | When calling Boom — every endpoint, request body, response shape, with curl examples |
+| `references/error-handling.md` | When something fails — status codes, retry logic, polling cadence, escalation triggers |
+
+## When this skill applies
+
+- Upload a borrower's newly-received financial statements (PDF or Excel) for spreading
+- Look up an existing spread for a borrower whose financials Boom already processed
+- Fetch the structured IS / BS / CF / equity from a completed file
+- Re-process a file that previously failed
+
+## Authentication
+
+Bearer token in the `Authorization` header:
+
+```
+Authorization: Bearer $BOOM_API_KEY
+```
+
+The token lives in the `BOOM_API_KEY` environment variable. If it's missing or returns 401, ask the user — never proceed without auth.
+
+## High-level workflow
+
+The agent's typical path:
+
+1. **Look up the borrower's Boom Company** by `externalUniqueId` (the Salesforce Account ID — keeps records bridged across systems)
+2. **Check if a completed spread already exists** for the period in question
+3. **If not**, upload the new file (POST `/files` → S3 form upload → POST `/files/{id}/process`), then poll
+4. **Fetch the spread** (GET `/files/{id}`) and parse the financial statements
+
+The bridge to Salesforce is the `externalUniqueId` field on Company, File, Project, and WipReport. Set it to the corresponding Salesforce record ID on creation. This lets the agent move between systems without storing Boom UUIDs anywhere — Salesforce ID is the lookup key.
+
+## Resource model
+
+```
+Company
+  ├── fileIds[]           ── Files (financial statements)
+  │     ├── status        ── waiting_for_upload | processing | failed | completed | verified
+  │     ├── wipTables[]   ── Work-in-progress / project tables (not used for credit memos)
+  │     └── financialStatements[]
+  │           ├── statementType   ── income_statement | balance_sheet | cash_flow_statement | shareholders_equity | personal_statement
+  │           ├── endDate         ── ISO date
+  │           ├── validationStatus── not_validated | validated
+  │           ├── periods[]       ── reporting periods this statement covers
+  │           └── lineItems[]
+  │                 ├── name           ── e.g., "Total Revenue"
+  │                 ├── hierarchy      ── header | line_item | subtotal | total
+  │                 ├── accountCode    ── mapped account code (or null)
+  │                 └── periodValues   ── { "<period-key>": number | null, ... }
+  ├── wipReportIds[]      ── WIP reports (construction industry, not relevant here)
+  └── projects[]          ── Projects (also construction, not relevant)
+```
+
+For credit memos, the agent reads `financialStatements[]` and ignores `wipTables[]`, projects, and WIP reports.
+
+## Failure modes
+
+- **Missing or invalid bearer token.** Returns 401. Don't retry — ask the user.
+- **External ID collision.** If you POST `/files` with an `externalUniqueId` that already exists for a different resource, you get a 409 with `existingResourceId`. Use that ID to fetch the existing file instead of retrying creation.
+- **File stuck in `processing`.** Boom processing typically completes in 30 seconds to 2 minutes. If `status` stays `processing` past 5 minutes, escalate — see `error-handling.md`.
+- **File goes to `failed`.** The file couldn't be parsed (corrupt, unsupported format, image-only PDF). Surface the failure and ask the user whether to retry with a different format.
+- **No `financialStatements` in completed file.** The file processed but no financial statements were extracted (might be a non-financial document the user uploaded by mistake). Don't silently produce an empty spread — surface this.
+- **`validationStatus: not_validated`.** The spread completed but wasn't validated by a Boom user. For demo purposes this is fine; for production, the credit committee may require validated spreads only. Flag the status in Exhibit D (Source Inventory).
+- **Period mismatch.** The agent asked for Q1 2026; Boom returned a file dated FY 2025. Always check `endDate` on each statement against the requested period before using.

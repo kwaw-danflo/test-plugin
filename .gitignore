@@ -1,0 +1,32 @@
+# Generated artifacts
+output/
+test/atlas-rendered.html
+*.zip
+
+# Claude Code session state and personal settings (do not commit)
+.claude/projects/
+.claude/sessions/
+.claude/cache/
+.claude/history.jsonl
+.claude/shell-snapshots/
+.claude/session-env/
+.claude/telemetry/
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# OS / editor cruft
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Python (for test/render.py)
+__pycache__/
+*.pyc
+.venv/
+venv/

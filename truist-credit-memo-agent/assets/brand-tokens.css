@@ -1,0 +1,74 @@
+/* ============================================================
+   Truist Brand Tokens — for the Truist Commercial Credit Memo
+   ------------------------------------------------------------
+   PRIMARY PURPLE: official, sourced from Truist's public brand
+   announcement (PR Newswire, Jan 2020) and BrandColorCode.com.
+
+   TYPOGRAPHY: Truist's official typeface is Truist Trio, a
+   proprietary custom typeface designed by Interbrand. Trio is
+   not licensable. DM Sans is the closest open-source match
+   (geometric with squared/rounded character mix), backed by a
+   system sans-serif stack as ultimate fallback.
+
+   SUPPORTING PALETTE: Truist does not publicly publish a
+   secondary palette. The non-primary tokens below are derived
+   from the primary purple and standard credit-document
+   conventions (green/amber/red for compliance flags). They are
+   defensible for an internal demo but are NOT official Truist
+   brand specifications. Replace with official tokens if the
+   Truist internal brand guide becomes available.
+   ============================================================ */
+
+:root {
+  /* ------ OFFICIAL ------ */
+  --truist-primary: #2D1A47;            /* Truist Purple, PMS 2695 C */
+  --truist-primary-rgb: 45, 26, 71;
+
+  /* ------ DERIVED (supporting) ------ */
+  --truist-secondary: #1B2D5B;          /* Complementary navy — heading/rule color */
+  --truist-tint: #EFE9F4;               /* Light purple — callout backgrounds */
+  --truist-tint-strong: #D4C7E3;        /* Mid purple — dividers, accents */
+
+  /* Neutrals */
+  --body: #1A1A1A;
+  --muted: #5C5A60;
+  --slate: #D6D3D1;                     /* rules, borders, table separators */
+  --paper: #FFFFFF;
+  --off-paper: #FAF8FB;                 /* alternating row stripes */
+
+  /* Compliance flags — credit-document convention, not Truist-specific */
+  --pass: #1F7A3A;                      /* Green — green flag, favorable ratio */
+  --watch: #B45309;                     /* Amber — within 10% of trigger */
+  --breach: #A8211B;                    /* Red — covenant breach, adverse ratio */
+  --pass-bg: rgba(31, 122, 58, 0.12);
+  --watch-bg: rgba(180, 83, 9, 0.12);
+  --breach-bg: rgba(168, 33, 27, 0.12);
+
+  /* ------ TYPOGRAPHY ------ */
+  /* Open-source fallback stack matching Truist Trio character.
+     DM Sans is geometric-humanist with squared numerals and
+     rounded apertures — closest free match to Trio. Inter is
+     the workhorse fallback. System UI completes the stack. */
+  --font-body: "DM Sans", "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "DM Sans", "Inter", "SF Pro Display", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Consolas", "Roboto Mono", monospace;
+
+  /* ------ TYPE SCALE (memo-specific) ------ */
+  --size-cover-title: 28pt;             /* "Commercial Credit Memo" cover */
+  --size-borrower-name: 22pt;           /* Borrower name on cover */
+  --size-section-title: 16pt;           /* Section H2 */
+  --size-subsection: 12pt;              /* H3 */
+  --size-body: 11pt;
+  --size-table: 10pt;
+  --size-footnote: 9pt;
+  --size-classification: 9pt;
+  --size-kpi-value: 14pt;
+  --size-eyebrow: 9pt;
+
+  /* ------ SPACING ------ */
+  --page-margin-top: 0.6in;
+  --page-margin-side: 0.7in;
+  --page-margin-bottom: 0.7in;
+  --section-gap: 18px;
+  --subsection-gap: 14px;
+}

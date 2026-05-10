@@ -1,0 +1,18 @@
+{
+  "$schema": "https://code.claude.com/schemas/marketplace.json",
+  "name": "truist-credit-memo-marketplace",
+  "description": "Personal marketplace hosting the Truist Commercial Credit Memo Agent.",
+  "owner": {
+    "name": "Noland Smith",
+    "email": "nolandsmith1@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "truist-credit-memo-agent",
+      "source": "./truist-credit-memo-agent",
+      "description": "Truist Commercial Credit Memo Agent — drafts SR 11-7 compliant credit memos for C&I borrowers by orchestrating Salesforce/nCino, Boom, EDGAR, and FRED.",
+      "category": "financial-services",
+      "tags": ["credit-memo", "commercial-banking", "truist", "ncino", "underwriting"]
+    }
+  ]
+}

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Commercial Credit Memo — {{BORROWER_NAME}}</title>
+<style>
+  /* ==========================================================
+     Truist Commercial Credit Memo — Render Template
+     ----------------------------------------------------------
+     Single-file HTML. Embedded CSS. Base64-embedded logo.
+     The agent populates {{slots}} with values from the spread,
+     Salesforce, and EDGAR. Render to the Cowork artifact panel
+     for live build, then export to PDF via the `pdf` skill.
+     ========================================================== */
+
+  :root {
+    /* Token values mirror ../../../assets/brand-tokens.css.
+       Update brand-tokens.css as the single source of truth;
+       sync values here when the agent inlines the template. */
+    --truist-primary: #2D1A47;       /* Truist Purple, PMS 2695 C (official) */
+    --truist-secondary: #1B2D5B;     /* Complementary navy (derived) */
+    --truist-tint: #EFE9F4;          /* Light purple callout (derived) */
+    --body: #1A1A1A;
+    --muted: #5C5A60;
+    --slate: #D6D3D1;                /* rules / borders */
+    --paper: #FFFFFF;
+    --off-paper: #FAF8FB;            /* alternating rows */
+    --pass: #1F7A3A;
+    --watch: #B45309;
+    --breach: #A8211B;
+
+    --font-body: "DM Sans", "Inter", "SF Pro Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "SF Mono", "Consolas", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--body);
+    font-family: var(--font-body);
+    font-size: 11pt;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Letter-size page in print, fluid in screen */
+  .page {
+    width: 8.5in;
+    min-height: 11in;
+    margin: 0 auto;
+    padding: 0.6in 0.7in 0.7in 0.7in;
+    background: var(--paper);
+    page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+
+  @media screen {
+    body { background: #ECEAEF; padding: 24px 0; }
+    .page { box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 12px 32px rgba(46,26,71,0.08); margin-bottom: 24px; }
+  }
+
+  @media print {
+    body { background: var(--paper); }
+    .page { box-shadow: none; margin: 0; }
+    .no-print { display: none; }
+  }
+
+  /* ==========================================================
+     Classification banner — required on every page
+     ========================================================== */
+  .classification {
+    color: var(--truist-primary);
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+    border-top: 1px solid var(--slate);
+    border-bottom: 1px solid var(--slate);
+    padding: 6px 0;
+    margin-bottom: 18px;
+  }
+  .classification-footer {
+    color: var(--truist-primary);
+    font-size: 8.5pt;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-align: center;
+    border-top: 1px solid var(--slate);
+    padding-top: 6px;
+    margin-top: 24px;
+  }
+
+  /* ==========================================================
+     Cover page
+     ========================================================== */
+  .cover {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 9.5in;
+  }
+  .cover-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .cover-logo img { height: 36px; }
+  .cover-meta { text-align: right; font-size: 9.5pt; color: var(--muted); }
+  .cover-meta div { margin-bottom: 2px; }
+
+  .cover-title-block {
+    margin-top: 1.6in;
+  }
+  .cover-eyebrow {
+    color: var(--truist-secondary);
+    font-size: 11pt;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .cover-title {
+    color: var(--truist-primary);
+    font-size: 28pt;
+    font-weight: 700;
+    line-height: 1.15;
+    margin: 0 0 8px 0;
+  }
+  .cover-subtitle {
+    color: var(--body);
+    font-size: 14pt;
+    font-weight: 500;
+    margin: 0;
+  }
+  .cover-borrower-block {
+    margin-top: 0.5in;
+    padding-top: 18px;
+    border-top: 3px solid var(--truist-primary);
+  }
+  .cover-borrower-name {
+    font-size: 22pt;
+    font-weight: 600;
+    color: var(--body);
+    margin: 0 0 4px 0;
+  }
+  .cover-borrower-meta {
+    color: var(--muted);
+    font-size: 10.5pt;
+    margin: 0;
+  }
+  .cover-summary-grid {
+    margin-top: 0.5in;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    column-gap: 32px;
+    row-gap: 14px;
+    font-size: 10pt;
+  }
+  .cover-summary-grid .label {
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 8.5pt;
+    margin-bottom: 2px;
+  }
+  .cover-summary-grid .value {
+    color: var(--body);
+    font-weight: 600;
+    font-size: 11pt;
+  }
+
+  /* ==========================================================
+     Section structure (page 2+)
+     ========================================================== */
+  .section-header {
+    border-bottom: 2px solid var(--truist-primary);
+    padding-bottom: 6px;
+    margin-bottom: 16px;
+  }
+  .section-eyebrow {
+    color: var(--truist-secondary);
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .section-title {
+    color: var(--truist-primary);
+    font-size: 16pt;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  h3.subsection {
+    color: var(--truist-secondary);
+    font-size: 12pt;
+    font-weight: 600;
+    margin: 18px 0 8px 0;
+  }
+  h4 {
+    font-size: 11pt;
+    font-weight: 600;
+    margin: 14px 0 6px 0;
+  }
+
+  p { margin: 0 0 10px 0; }
+  ul, ol { margin: 0 0 10px 0; padding-left: 22px; }
+  li { margin-bottom: 4px; }
+
+  /* ==========================================================
+     Tables
+     ========================================================== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 16px 0;
+    font-size: 10pt;
+  }
+  th, td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--slate);
+    vertical-align: top;
+  }
+  th {
+    background: var(--truist-primary);
+    color: var(--paper);
+    font-weight: 600;
+    font-size: 9.5pt;
+    letter-spacing: 0.02em;
+    border-bottom: none;
+  }
+  th.numeric, td.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:nth-child(even) { background: var(--off-paper); }
+  tbody tr.median-row {
+    background: var(--truist-tint) !important;
+    font-weight: 600;
+  }
+  tbody tr.borrower-row {
+    background: #fff;
+    border-top: 2px solid var(--truist-secondary);
+    font-weight: 600;
+  }
+
+  /* Color-coded ratio / flag cells */
+  td.flag-pass { color: var(--pass); font-weight: 600; }
+  td.flag-watch { color: var(--watch); font-weight: 600; }
+  td.flag-breach { color: var(--breach); font-weight: 700; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .badge-pass { background: rgba(31, 122, 58, 0.12); color: var(--pass); }
+  .badge-watch { background: rgba(180, 83, 9, 0.12); color: var(--watch); }
+  .badge-breach { background: rgba(168, 33, 27, 0.12); color: var(--breach); }
+
+  /* ==========================================================
+     Callouts and footnotes
+     ========================================================== */
+  .callout {
+    background: var(--truist-tint);
+    border-left: 3px solid var(--truist-primary);
+    padding: 12px 14px;
+    margin: 12px 0;
+    font-size: 10.5pt;
+  }
+  .callout-rm-placeholder {
+    background: rgba(180, 83, 9, 0.08);
+    border-left: 3px solid var(--watch);
+    padding: 12px 14px;
+    margin: 12px 0;
+    color: var(--watch);
+    font-size: 10.5pt;
+    font-style: italic;
+  }
+  .footnote {
+    font-size: 9pt;
+    color: var(--muted);
+    margin-top: 8px;
+    border-top: 1px dashed var(--slate);
+    padding-top: 6px;
+  }
+  .source-line {
+    font-size: 8.5pt;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 4px;
+  }
+
+  /* ==========================================================
+     Executive summary KPI strip
+     ========================================================== */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+    margin: 14px 0 18px 0;
+  }
+  .kpi {
+    background: var(--off-paper);
+    border-top: 3px solid var(--truist-primary);
+    padding: 10px 12px;
+  }
+  .kpi-label {
+    color: var(--muted);
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-size: 14pt;
+    font-weight: 700;
+    color: var(--body);
+    line-height: 1.1;
+  }
+  .kpi-delta {
+    font-size: 9pt;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .kpi-delta.up { color: var(--pass); }
+  .kpi-delta.down { color: var(--breach); }
+
+  /* ==========================================================
+     Recommendation block
+     ========================================================== */
+  .recommendation {
+    background: var(--truist-primary);
+    color: var(--paper);
+    padding: 18px 22px;
+    margin: 18px 0;
+    border-radius: 2px;
+  }
+  .recommendation .label {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 9pt;
+    opacity: 0.85;
+    margin-bottom: 6px;
+  }
+  .recommendation p { margin: 0; font-size: 12pt; line-height: 1.45; }
+
+  /* ==========================================================
+     Exhibits — denser
+     ========================================================== */
+  .exhibit table { font-size: 9pt; }
+  .exhibit th, .exhibit td { padding: 5px 8px; }
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     PAGE 1 — COVER
+     ===================================================================== -->
+<section class="page cover">
+  <div class="cover-header">
+    <div class="cover-logo">
+      <!-- AGENT: at render time, replace the slot below with the
+           inline contents of ../../../assets/truist-wordmark.svg
+           (or the official Truist-issued logo if available).
+           Inlining the SVG keeps the rendered HTML self-contained. -->
+      {{TRUIST_LOGO_INLINE_SVG}}
+    </div>
+    <div class="cover-meta">
+      <div>{{MEMO_DATE}}</div>
+      <div>Period covered: {{PERIOD_COVERED}}</div>
+      <div>Memo ID: {{MEMO_ID}}</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="cover-title-block">
+      <div class="cover-eyebrow">Truist — Wholesale Banking — Commercial Banking</div>
+      <h1 class="cover-title">Commercial Credit Memo</h1>
+      <p class="cover-subtitle">{{MEMO_TYPE}}</p>
+      <!-- e.g., "Annual Review", "Renewal", "Interim Review", "New Money Request" -->
+    </div>
+
+    <div class="cover-borrower-block">
+      <h2 class="cover-borrower-name">{{BORROWER_NAME}}</h2>
+      <p class="cover-borrower-meta">{{BORROWER_LEGAL_FORM}} · {{BORROWER_HQ}} · NAICS {{BORROWER_NAICS}}</p>
+    </div>
+
+    <div class="cover-summary-grid">
+      <div>
+        <div class="label">Total Commitment</div>
+        <div class="value">{{TOTAL_COMMITMENT}}</div>
+      </div>
+      <div>
+        <div class="label">Total Outstanding</div>
+        <div class="value">{{TOTAL_OUTSTANDING}}</div>
+      </div>
+      <div>
+        <div class="label">Relationship Manager</div>
+        <div class="value">{{RM_NAME}}</div>
+      </div>
+      <div>
+        <div class="label">Credit Officer</div>
+        <div class="value">{{CREDIT_OFFICER_NAME}}</div>
+      </div>
+      <div>
+        <div class="label">Proposed Risk Rating</div>
+        <div class="value">{{PROPOSED_RISK_RATING}}</div>
+      </div>
+      <div>
+        <div class="label">Current Risk Rating (on file)</div>
+        <div class="value">{{CURRENT_RISK_RATING}}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="classification-footer">
+    Truist — Internal — Draft, Pending Credit Committee Review
+  </div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 2 — EXECUTIVE SUMMARY
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 1</div>
+    <h2 class="section-title">Executive Summary</h2>
+  </div>
+
+  <!-- AGENT: 4 paragraphs per memo-sections.md spec.
+       Para 1: Recommendation lead. Para 2: Headline metrics.
+       Para 3: Covenant compliance summary. Para 4: Risks & mitigants. -->
+  <p>{{EXEC_PARA_RECOMMENDATION}}</p>
+
+  <div class="kpi-strip">
+    <div class="kpi">
+      <div class="kpi-label">Revenue (LTM)</div>
+      <div class="kpi-value">{{KPI_REVENUE_LTM}}</div>
+      <div class="kpi-delta {{KPI_REVENUE_DELTA_DIRECTION}}">{{KPI_REVENUE_DELTA_TEXT}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Adj. EBITDA (LTM)</div>
+      <div class="kpi-value">{{KPI_EBITDA_LTM}}</div>
+      <div class="kpi-delta {{KPI_EBITDA_DELTA_DIRECTION}}">{{KPI_EBITDA_DELTA_TEXT}}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Leverage</div>
+      <div class="kpi-value">{{KPI_LEVERAGE}}</div>
+      <div class="kpi-delta">vs. {{KPI_LEVERAGE_TRIGGER}} cov.</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">FCCR</div>
+      <div class="kpi-value">{{KPI_FCCR}}</div>
+      <div class="kpi-delta">vs. {{KPI_FCCR_TRIGGER}} cov.</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Liquidity</div>
+      <div class="kpi-value">{{KPI_LIQUIDITY}}</div>
+      <div class="kpi-delta">vs. {{KPI_LIQUIDITY_TRIGGER}} cov.</div>
+    </div>
+  </div>
+
+  <p>{{EXEC_PARA_METRICS_NARRATIVE}}</p>
+  <p>{{EXEC_PARA_COVENANT_SUMMARY}}</p>
+  <p>{{EXEC_PARA_RISKS_MITIGANTS}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 3 — LOAN REQUEST AND USE OF PROCEEDS
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 2</div>
+    <h2 class="section-title">Loan Request and Use of Proceeds</h2>
+  </div>
+
+  <p>{{LOAN_REQUEST_LEAD}}</p>
+
+  <h3 class="subsection">Facility Structure</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Facility</th>
+        <th>Type</th>
+        <th class="numeric">Commitment</th>
+        <th class="numeric">Outstanding</th>
+        <th>Maturity</th>
+        <th>Pricing</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- AGENT: one row per LLC_BI__Loan__c facility tied to this Account -->
+      {{FACILITY_ROWS}}
+    </tbody>
+  </table>
+
+  <h3 class="subsection">Use of Proceeds</h3>
+  <p>{{USE_OF_PROCEEDS}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 4 — BORROWER OVERVIEW
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 3</div>
+    <h2 class="section-title">Borrower Overview</h2>
+  </div>
+
+  <h3 class="subsection">History</h3>
+  <p>{{BORROWER_HISTORY}}</p>
+
+  <h3 class="subsection">Ownership</h3>
+  <p>{{BORROWER_OWNERSHIP}}</p>
+
+  <h3 class="subsection">Operating Segments</h3>
+  <table>
+    <thead>
+      <tr><th>Segment</th><th class="numeric">% of Revenue</th><th>Description</th></tr>
+    </thead>
+    <tbody>{{SEGMENT_ROWS}}</tbody>
+  </table>
+
+  <h3 class="subsection">End Markets</h3>
+  <p>{{END_MARKETS}}</p>
+
+  <h3 class="subsection">Geographic Footprint</h3>
+  <p>{{GEOGRAPHY}}</p>
+
+  <h3 class="subsection">Customer Concentration</h3>
+  <p>{{CUSTOMER_CONCENTRATION}}</p>
+
+  <h3 class="subsection">Management</h3>
+  <p>{{MANAGEMENT}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 5 — INDUSTRY / MACRO ANALYSIS
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 4</div>
+    <h2 class="section-title">Industry and Macro Analysis</h2>
+  </div>
+
+  <h3 class="subsection">Industry Definition</h3>
+  <p>{{INDUSTRY_DEFINITION}}</p>
+
+  <h3 class="subsection">Industry Size, Growth, and Cyclicality</h3>
+  <p>{{INDUSTRY_SIZE_GROWTH}}</p>
+
+  <h3 class="subsection">Competitive Landscape</h3>
+  <p>{{COMPETITIVE_LANDSCAPE}}</p>
+
+  <h3 class="subsection">Macro Indicators</h3>
+  <table>
+    <thead>
+      <tr><th>Indicator</th><th class="numeric">Latest</th><th>As of</th><th>Implication for Borrower</th></tr>
+    </thead>
+    <tbody>{{MACRO_ROWS}}</tbody>
+  </table>
+  <div class="source-line">Source: FRED (Federal Reserve Economic Data). Series IDs in Exhibit D.</div>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 6 — FINANCIAL ANALYSIS
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 5</div>
+    <h2 class="section-title">Financial Analysis</h2>
+  </div>
+
+  <h3 class="subsection">Income Statement Trend</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>($M)</th>
+        <th class="numeric">Q1 2026</th>
+        <th class="numeric">LTM</th>
+        <th class="numeric">FY 2025</th>
+        <th class="numeric">FY 2024</th>
+        <th class="numeric">FY 2023</th>
+      </tr>
+    </thead>
+    <tbody>{{IS_ROWS}}</tbody>
+  </table>
+  <p class="source-line">Source: Boom-spread financials, file ID {{BOOM_FILE_ID}}.</p>
+  <p>{{IS_NARRATIVE}}</p>
+
+  <h3 class="subsection">Balance Sheet (Most Recent)</h3>
+  <table>
+    <thead>
+      <tr><th>($M)</th><th class="numeric">Q1 2026</th><th class="numeric">FY 2025</th><th>Note</th></tr>
+    </thead>
+    <tbody>{{BS_ROWS}}</tbody>
+  </table>
+
+  <h3 class="subsection">Cash Flow Trend</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>($M)</th>
+        <th class="numeric">Q1 2026</th>
+        <th class="numeric">LTM</th>
+        <th class="numeric">FY 2025</th>
+        <th class="numeric">FY 2024</th>
+      </tr>
+    </thead>
+    <tbody>{{CF_ROWS}}</tbody>
+  </table>
+  <p>{{CF_NARRATIVE}}</p>
+
+  <h3 class="subsection">Ratio Dashboard</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Metric</th>
+        <th class="numeric">Q1 2026</th>
+        <th class="numeric">LTM</th>
+        <th class="numeric">FY 2025</th>
+        <th class="numeric">FY 2024</th>
+        <th class="numeric">FY 2023</th>
+        <th class="numeric">Peer Median</th>
+      </tr>
+    </thead>
+    <tbody>{{RATIO_DASHBOARD_ROWS}}</tbody>
+  </table>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 7 — PEER COMPARISON
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 6</div>
+    <h2 class="section-title">Peer Comparison</h2>
+  </div>
+
+  <p>Public peer set selected by NAICS {{BORROWER_NAICS}} per the methodology in the commercial-credit-memo skill (peer-aggregation.md). Peer financials sourced from most recent 10-Q / 10-K filings on EDGAR.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Peer</th>
+        <th>Ticker</th>
+        <th class="numeric">Revenue (LTM)</th>
+        <th class="numeric">EBITDA Margin</th>
+        <th class="numeric">Total Leverage</th>
+        <th class="numeric">FCCR</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{PEER_ROWS}}
+      <tr class="median-row">
+        <td>Peer Median</td><td></td>
+        <td class="numeric">{{PEER_MEDIAN_REVENUE}}</td>
+        <td class="numeric">{{PEER_MEDIAN_EBITDA_MARGIN}}</td>
+        <td class="numeric">{{PEER_MEDIAN_LEVERAGE}}</td>
+        <td class="numeric">{{PEER_MEDIAN_FCCR}}</td>
+      </tr>
+      <tr class="borrower-row">
+        <td>{{BORROWER_NAME}}</td><td>(borrower)</td>
+        <td class="numeric">{{BORROWER_REVENUE}}</td>
+        <td class="numeric">{{BORROWER_EBITDA_MARGIN}}</td>
+        <td class="numeric">{{BORROWER_LEVERAGE}}</td>
+        <td class="numeric">{{BORROWER_FCCR}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>{{PEER_NARRATIVE}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 8 — COLLATERAL ANALYSIS
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 7</div>
+    <h2 class="section-title">Collateral Analysis</h2>
+  </div>
+
+  <h3 class="subsection">Collateral Package</h3>
+  <p>{{COLLATERAL_PACKAGE}}</p>
+
+  <h3 class="subsection">Borrowing Base / Asset Valuation</h3>
+  <p>{{BORROWING_BASE_DETAIL}}</p>
+
+  <h3 class="subsection">Guarantor Structure</h3>
+  <p>{{GUARANTORS}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 9 — COVENANT COMPLIANCE
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 8</div>
+    <h2 class="section-title">Covenant Compliance</h2>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Covenant</th>
+        <th>Test</th>
+        <th class="numeric">Trigger</th>
+        <th class="numeric">Q1 2026 Actual</th>
+        <th class="numeric">Cushion</th>
+        <th>Flag</th>
+      </tr>
+    </thead>
+    <tbody>{{COVENANT_ROWS}}</tbody>
+  </table>
+
+  <h3 class="subsection">Compliance Narrative</h3>
+  <p>{{COVENANT_NARRATIVE}}</p>
+
+  <h3 class="subsection">Affirmative and Negative Covenants</h3>
+  <p>{{AFFIRMATIVE_NEGATIVE_COVENANTS}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 10 — RISK RATING
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 9</div>
+    <h2 class="section-title">Risk Rating</h2>
+  </div>
+
+  <div class="callout">
+    <strong>Proposed Risk Rating:</strong> {{PROPOSED_RISK_RATING_DETAIL}}<br>
+    <strong>Current Rating on File:</strong> {{CURRENT_RISK_RATING_DETAIL}}<br>
+    <strong>Change:</strong> {{RATING_CHANGE_DESCRIPTION}}
+  </div>
+
+  <h3 class="subsection">Rationale</h3>
+  <ul>{{RATING_RATIONALE_BULLETS}}</ul>
+
+  <h3 class="subsection">Why Not One Notch Better</h3>
+  <p>{{RATING_NOT_BETTER}}</p>
+
+  <h3 class="subsection">Why Not One Notch Worse</h3>
+  <p>{{RATING_NOT_WORSE}}</p>
+
+  <h3 class="subsection">Downgrade Trigger Conditions</h3>
+  <p>{{DOWNGRADE_TRIGGERS}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 11 — RM COMMENTARY
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 10</div>
+    <h2 class="section-title">Relationship Manager Commentary</h2>
+  </div>
+
+  <div class="callout-rm-placeholder">
+    <strong>Placeholder — to be authored by {{RM_NAME}} before committee submission.</strong><br>
+    Suggested topics: relationship history, recent management interactions, qualitative read on management quality, awareness of competing bank dialogues, customer references, industry intelligence.
+  </div>
+
+  <p>{{RM_COMMENTARY_BODY}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     PAGE 12 — RECOMMENDATION
+     ===================================================================== -->
+<section class="page">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+
+  <div class="section-header">
+    <div class="section-eyebrow">Section 11</div>
+    <h2 class="section-title">Recommendation</h2>
+  </div>
+
+  <div class="recommendation">
+    <div class="label">Proposed Action for Committee</div>
+    <p>{{RECOMMENDATION_TEXT}}</p>
+  </div>
+
+  <h3 class="subsection">Conditions for Approval</h3>
+  <ul>{{APPROVAL_CONDITIONS}}</ul>
+
+  <h3 class="subsection">Discussion Items for Committee</h3>
+  <ul>{{DISCUSSION_ITEMS}}</ul>
+
+  <h3 class="subsection">Next Memo Trigger</h3>
+  <p>{{NEXT_MEMO_TRIGGER}}</p>
+
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+
+<!-- =====================================================================
+     EXHIBITS — EACH ON ITS OWN PAGE
+     ===================================================================== -->
+<section class="page exhibit">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+  <div class="section-header">
+    <div class="section-eyebrow">Exhibit A</div>
+    <h2 class="section-title">Full Spread</h2>
+  </div>
+  {{EXHIBIT_A_FULL_SPREAD}}
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+<section class="page exhibit">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+  <div class="section-header">
+    <div class="section-eyebrow">Exhibit B</div>
+    <h2 class="section-title">Peer Detail</h2>
+  </div>
+  {{EXHIBIT_B_PEER_DETAIL}}
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+<section class="page exhibit">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+  <div class="section-header">
+    <div class="section-eyebrow">Exhibit C</div>
+    <h2 class="section-title">Covenant Detail and Trace</h2>
+  </div>
+  {{EXHIBIT_C_COVENANT_TRACE}}
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+<section class="page exhibit">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+  <div class="section-header">
+    <div class="section-eyebrow">Exhibit D</div>
+    <h2 class="section-title">Source Inventory</h2>
+  </div>
+  <p class="source-line">Auditable list of every source used in this memo.</p>
+  {{EXHIBIT_D_SOURCES}}
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+<section class="page exhibit">
+  <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
+  <div class="section-header">
+    <div class="section-eyebrow">Exhibit E</div>
+    <h2 class="section-title">Methodology Notes</h2>
+  </div>
+  {{EXHIBIT_E_METHODOLOGY_NOTES}}
+  <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
+</section>
+
+</body>
+</html>
