@@ -4,9 +4,9 @@ Context for any Claude Code or Cowork session opened in this directory.
 
 ## What this project is
 
-A working demo of a **Truist Commercial Credit Memo Agent**, packaged as a Claude Code plugin and uploaded to Cowork as a personal plugin. Built by Noland Smith (Accenture commercial banking) for an internal Accenture POV meeting with senior partners (Melissa Alterman, Tony Cyriac, Winnie Cheng) on whether Accenture should build a custom credit memo solution for Truist Bank or rely on Anthropic's May 5, 2026 financial-services launch templates.
+A working demo of a **Truist Commercial Credit Memo Agent**, packaged as a Claude Code plugin and uploaded to Cowork as a personal plugin. Built by an Accenture commercial banking consultant for an internal Accenture POV meeting with senior partners on whether Accenture should build a custom credit memo solution for Truist Bank or rely on Anthropic's May 5, 2026 financial-services launch templates.
 
-The demo answers Truist's John Dewitt's question — "can an off-the-shelf agent write our credit memos" — with a concrete artifact and a defensible POV: **Anthropic ships the foundation (~30%), the SI ships the deployable agent (~70%)**.
+The demo answers the Truist banking team's question — "can an off-the-shelf agent write our credit memos" — with a concrete artifact and a defensible POV: **Anthropic ships the foundation (~30%), the SI ships the deployable agent (~70%)**.
 
 ## Strategic frame
 
