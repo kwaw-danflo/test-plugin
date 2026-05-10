@@ -68,25 +68,21 @@ For credit memos, the agent reads `financialStatements[]` and ignores `wipTables
 
 ## Visualization
 
-When the user asks for an exploratory view of a borrower's spread (separate from drafting a memo), render a self-contained HTML artifact in the Cowork right panel.
+When the user asks for an exploratory view of a borrower's spread (separate from drafting a memo), render a **self-contained HTML artifact** in the Cowork right panel. Use the same HTML pipeline as the credit memo — same branding, same fonts, same Truist purple `#2D1A47` — so the visualization feels like a precursor to the memo, not a separate tool.
 
 Recommended content:
 
 1. **Headline KPI strip** — Revenue (Q + LTM, with YoY%), Adj. EBITDA + margin, Total Leverage, FCCR, Liquidity. Use the same purple-tinted KPI card pattern from `commercial-credit-memo/assets/memo-template.html`.
 
-2. **Trend charts** — at minimum:
-   - Revenue and Adj. EBITDA over the past 12-16 quarters (or available history) as a clustered bar chart or twin-axis line chart
-   - Total Leverage and Net Leverage over the same period as a line chart
-   - EBITDA margin and Gross margin over the same period
-3. **Working capital decomposition** — A/R, Inventory, A/P trends; DSO, DIO, DPO, CCC.
+2. **Trend tables and charts** — at minimum:
+   - Revenue + Adj. EBITDA over the past 8-16 quarters (whatever the spread covers) as a styled HTML table AND/OR an inline SVG chart (bar or line)
+   - Total Leverage + Net Leverage over the same period
+   - EBITDA margin + Gross margin over the same period
+3. **Working capital decomposition** — A/R, Inventory, A/P trends; DSO, DIO, DPO, CCC as a small table.
 
-Implementation options (pick whichever fits the context):
+**Implementation rule**: stay inside the same HTML/CSS world as the memo template. Tables are reliable; inline SVG charts are also fully self-contained. Avoid external CDN dependencies (Vega-Lite, Plotly, Chart.js, etc.) — they add a network requirement that breaks if the Cowork session lacks the fetched resource, and they introduce styling inconsistency with the memo. Hand-authored SVG bar/line charts using the Truist brand colors are the right tool here.
 
-- **Vega-Lite** inline via CDN (`vega@5`, `vega-lite@5`, `vega-embed@6`) for proper interactive charts. Self-contained when the user's environment has internet access.
-- **Inline SVG charts** authored by hand from the spread data — fully self-contained, no CDN dependency.
-- **Styled HTML/CSS tables with conditional formatting** when charts aren't necessary — green/red/neutral cell coloring based on direction.
-
-Apply Truist brand tokens throughout: primary `#2D1A47` for primary chart series, `#1B2D5B` for secondary series, `#1F7A3A` / `#B45309` / `#A8211B` for green/amber/red flags. See `commercial-credit-memo/SKILL.md` for the full token list.
+Apply Truist brand tokens throughout: primary `#2D1A47` for primary series, `#1B2D5B` for secondary series, `#1F7A3A` / `#B45309` / `#A8211B` for green/amber/red flags. See `commercial-credit-memo/SKILL.md` for the full token list.
 
 Alongside the visualization, provide subjective analytical commentary: identify the inflection points, name the credit concerns, name the affirming signals. The user wants the agent to think like a credit officer, not just present data.
 

@@ -142,14 +142,10 @@ Trigger: the user asks to "email me a copy," "send me the memo," "send to [email
 Approach:
 1. Use the user-level Gmail connector tools (whatever Cowork exposes) to compose a new message.
 2. Default recipient: the user's Accenture email if previously stated; otherwise ask the user for the address.
-3. Subject format: `[Borrower] — Draft Credit Memo for [Memo Type] ([Date])` — e.g., `Atlas Industrial Supply — Draft Credit Memo for Annual Review (May 10, 2026)`
-4. Body: brief, professional, sober. Two short paragraphs maximum:
-   - Paragraph 1: state what's attached and what stage of review it represents ("Attached is a draft Truist Commercial Credit Memo for Atlas Industrial Supply, prepared for the upcoming annual review committee. Recommendation: affirm rating at 4 — Pass: Adequate; renew existing facility on current terms.")
-   - Paragraph 2: note that the memo is pending RM and committee review, and that source data is auditable via the Source Inventory exhibit.
+3. Subject: `[Borrower] — Draft Credit Memo` — e.g., `Atlas Industrial Supply — Draft Credit Memo`
+4. Body: brief and casual. One short paragraph. Example: `Here is a copy of the draft credit memo for Atlas Industrial Supply. Pending RM and committee review.`
 5. Attach the PDF from `output/`.
 6. Send and confirm completion to the user with a summary of what was sent and to whom.
-
-Maintain the classification banner intent: the email body explicitly notes that the memo is a DRAFT pending committee review. Do not send a memo without that framing.
 
 ---
 
