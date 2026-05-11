@@ -143,7 +143,9 @@ Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan
 
 **Save the memo to the Credit Memo placeholder on the Product Package** (`LLC_BI__Product_Package__c`) — NOT to an individual loan record, NOT to the Account, NOT as a free-floating Salesforce File. The Product Package is the deal-level container that the credit committee reviews; the Credit Memo placeholder lives there because the memo describes the whole deal (all loans under the package), not any single loan. This is non-negotiable — if you can't find or create the placeholder on the Product Package, surface the failure rather than fall back to a different context.
 
-**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to a Salesforce record — it does NOT register the file as a DocMan placeholder, which is what the credit committee workflow expects. The flow is two steps:
+**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to a Salesforce record — it does NOT register the file as a DocMan placeholder, which is what the credit committee workflow expects.
+
+The approach is to **reuse the existing "Credit Memo" placeholder when it exists, and create a new one only when it doesn't**. The placeholder is a persistent slot on the Product Package's DocMan; the credit memo is a versioned document inside that slot. Each memo refresh adds a new version to the same placeholder, building an audit history of memo revisions.
 
 Approach:
 
@@ -160,9 +162,47 @@ Form fields:
 
 Capture the returned `ContentVersion.Id` (looks like `068...`).
 
-**Step 2 — Create a new Credit Memo placeholder on the Product Package and associate the document in one call**
+**Step 2 — Search for an existing "Credit Memo" placeholder on the Product Package**
 
-Always create a new placeholder — don't search for or update an existing one. Each memo run produces its own placeholder on the Product Package.
+```
+POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/search
+Content-Type: application/json
+
+Body:
+{
+  "contextIds": ["<LLC_BI__Product_Package__c Id>"],
+  "loadWithDocuments": false,
+  "loadWithDocumentVersions": false,
+  "paginationPageNumber": 0,
+  "resultsPerPage": 0
+}
+```
+
+In the response, look for a placeholder whose `Name` is "Credit Memo" (case-insensitive match). If found, capture its `Id` (looks like `a08...`).
+
+**Step 3a — If the placeholder was found**, associate the new ContentVersion as a new version
+
+```
+POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/update
+Content-Type: application/json
+
+Body:
+{
+  "addNewVersion": true,
+  "placeholders": [{
+    "identity": "<Placeholder Id from Step 2>",
+    "document": {
+      "versions": [{
+        "attributes": { "internalContent": "<ContentVersion Id from Step 1>" }
+      }]
+    }
+  }]
+}
+```
+
+`"addNewVersion": true` keeps prior memo versions in the placeholder's history. This is the desired behavior for memo refresh — the credit committee gets an audit trail.
+
+**Step 3b — If the placeholder was NOT found**, create it AND associate the document in a single call
 
 ```
 POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/create
@@ -173,7 +213,7 @@ Body:
   "addNewVersion": true,
   "placeholders": [{
     "attributes": {
-      "Name": "Credit Memo — {{memoType}} — {{YYYY-MM-DD}}",
+      "Name": "Credit Memo",
       "category": "<LLC_BI__DocType__c Id for 'Credit Memo' on Product Package>",
       "contextIdentity": "<LLC_BI__Product_Package__c Id>"
     },
@@ -186,13 +226,6 @@ Body:
 }
 ```
 
-Naming convention for the placeholder `Name`:
-- `Credit Memo — Annual Review — 2026-05-10`
-- `Credit Memo — Renewal — 2026-05-10`
-- `Credit Memo — New Money — 2026-05-10`
-
-Include the memo type (from Capability C's intake form) and the date so multiple memos on the same package don't collide visually in the DocMan view.
-
 To find the Doc Type ID for "Credit Memo" on Product Package, query `LLC_BI__DocType__c` filtered to the Product Package context:
 
 ```sql
@@ -202,15 +235,19 @@ WHERE LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'
 LIMIT 5
 ```
 
-The `LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'` filter is critical — it restricts to Doc Types defined for the Product Package DocMan, not the Loan or Account DocMan. Cache the result for the session so you don't re-query each memo.
+The `LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'` filter is critical — it restricts to Doc Types defined for the Product Package DocMan, not the Loan or Account DocMan. Cache the result for the session.
 
-**Step 3 — Confirm completion**
+**Step 4 — Confirm completion**
 
 Return to the user:
-- A Salesforce Lightning URL to the Product Package: `https://{instance}.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/view` (the user navigates to the DocMan related list from there)
+- A Salesforce Lightning URL to the Product Package: `https://{instance}.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/view`
 - The memo filename and timestamp
-- A one-sentence summary that explicitly names the placeholder and the Product Package:
-  > "Created the 'Credit Memo — Annual Review — 2026-05-10' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh* and associated `AtlasIndustrial_CreditMemo_2026-05-10.pdf`."
+- A one-sentence summary that names what happened — whether it was a new version on the existing placeholder, or a new placeholder created:
+  > **Existing placeholder updated** — "Added `AtlasIndustrial_CreditMemo_2026-05-10.pdf` as a new version of the existing 'Credit Memo' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh*."
+  >
+  > **New placeholder created** — "Created a new 'Credit Memo' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh* and associated `AtlasIndustrial_CreditMemo_2026-05-10.pdf`."
+
+This wording makes it transparent which path executed, so the user can verify behavior matched expectations.
 
 **Important nCino API notes**:
 - All three nCino endpoints are at `/services/apexrest/NDOC/api/v1/document-management/placeholders/{action}` — they're Apex REST services, not standard Salesforce sObject endpoints
