@@ -1,6 +1,6 @@
 ---
 name: deal-summary-widget
-description: Render a one-screen inline visual summary of a commercial borrower's credit package — facility exposure, financial KPIs from latest Boom spread, loan tiles, covenant compliance, collateral coverage, and guarantor. Use when an RM, credit officer, or portfolio manager asks for a "deal at a glance", "quick deal summary", "credit snapshot", "deal overview widget", "show me the credit package", or similar quick-look requests for a specific commercial borrower. NOT for drafting the full credit memo — that is the commercial-credit-memo skill, which produces a live editable workspace.
+description: Render a one-screen inline visual summary of a commercial borrower's credit package — facility exposure, financial KPIs from latest Boom spread, loan tiles, covenant compliance, collateral coverage, and guarantor. **TRIGGER on any of these phrases for a commercial borrower**: "summarize the deal", "summarize [borrower]", "deal summary", "summary of the [borrower] deal", "deal at a glance", "quick summary", "credit snapshot", "deal overview", "show me the credit package", "give me a snapshot", "give me an overview", "what's the deal with [borrower]", "tell me about [borrower]'s credit". Prefer this skill over `commercial-credit-memo` whenever the user asks for a SUMMARY or OVERVIEW (anything that suggests a quick read), and only use `commercial-credit-memo` when the user explicitly asks to "draft", "write", "generate", or "refresh" the full credit memo. NOT for drafting the full credit memo.
 ---
 
 # Deal Summary Widget
