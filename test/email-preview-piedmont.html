@@ -1,9 +1,7 @@
 <!--
   PREVIEW: Truist Credit Memo Email — Piedmont Precision Components, Inc.
-  Static render with Piedmont data substituted. Open this file in a browser to
-  see exactly what the agent will draft into Gmail.
-
-  Source: truist-credit-memo-agent/skills/commercial-credit-memo/assets/email-template.html
+  Static render with full deal-summary content + Piedmont data substituted.
+  Open this file in a browser to see exactly what the agent will draft into Gmail.
 -->
 <!DOCTYPE html>
 <html>
@@ -57,69 +55,318 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#EFE9F4;border-left:4px solid #2D1A47;">
         <tr>
           <td style="padding:14px 16px;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;line-height:1.5;">
-            <p style="margin:0;font-size:10px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Proposed Recommendation</p>
-            <p style="margin:4px 0 0 0;">Recommend approval of the 2026 C&amp;I Credit Refresh: $7.5MM working capital line renewal and $5.0MM new equipment term loan for three 5-axis CNC machining centers. Affirm Risk Rating 5 — Pass: Watch given pre-divestiture financial profile.</p>
+            <p style="margin:0;font-size:10px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Recommended for Committee Approval</p>
+            <p style="margin:4px 0 0 0;">Recommend approval of the 2026 C&amp;I Credit Refresh: $7.5MM working capital line renewal and $5.0MM new equipment term loan for three 5-axis CNC machining centers. Affirm Risk Rating 5 — Pass: Watch. All four covenants currently compliant with cushion; pro-forma DSC remains above the 1.25x trigger post-close.</p>
           </td>
         </tr>
       </table>
     </td>
   </tr>
 
-  <!-- KPI strip -->
+  <!-- ===== FACILITY EXPOSURE ===== -->
   <tr>
-    <td style="padding:16px 24px 0 24px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <td style="padding:24px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #D6D3D1;padding-bottom:6px;">
         <tr>
-          <td width="32%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:10px 12px;">
-            <p style="margin:0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Total Commitment</p>
-            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:15px;color:#1A1A1A;font-weight:700;">$12.5M</p>
-            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;">$4.3M drawn (34%)</p>
+          <td style="font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;padding-bottom:6px;">
+            Facility Exposure
           </td>
-          <td width="2%"></td>
-          <td width="32%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:10px 12px;">
-            <p style="margin:0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">Leverage</p>
-            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:15px;color:#1A1A1A;font-weight:700;">2.18x</p>
-            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;">cov ≤ 3.00x</p>
+          <td align="right" style="font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;padding-bottom:6px;">
+            Product Package: Piedmont Precision C&amp;I Credit Package
           </td>
-          <td width="2%"></td>
-          <td width="32%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:10px 12px;">
-            <p style="margin:0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">DSC</p>
-            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:15px;color:#1A1A1A;font-weight:700;">1.42x</p>
-            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;">cov ≥ 1.25x</p>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:10px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Total Commitment</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$12.5M</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Outstanding</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$4.3M</p>
+            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;">34% util</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Unused</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$8.3M</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">New Money</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$5.0M</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Total Exposure</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$12.5M</p>
           </td>
         </tr>
       </table>
     </td>
   </tr>
 
-  <!-- Covenant + spread summary -->
-  <tr>
-    <td style="padding:14px 24px 0 24px;">
-      <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#1A1A1A;line-height:1.5;">
-        <strong style="color:#2D1A47;">Covenant compliance:</strong> All four covenants currently compliant. Tightest is DSC at 1.42x vs. 1.25x trigger (+14% cushion). Pro-forma DSC compresses to ~1.30x post-close — committee discussion item.
-      </p>
-      <p style="margin:6px 0 0 0;font-family:Arial,sans-serif;font-size:12px;color:#1A1A1A;line-height:1.5;">
-        <strong style="color:#2D1A47;">Spread:</strong> FYE 12/31/2025 · Revenue $44.9M (+3.0% YoY) · Adj. EBITDA $8.3M (18.4% margin)
-      </p>
-    </td>
-  </tr>
-
-  <!-- Action items -->
+  <!-- ===== FINANCIAL KPIs ===== -->
   <tr>
     <td style="padding:22px 24px 0 24px;">
-      <h2 style="margin:0 0 8px 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#2D1A47;text-transform:uppercase;letter-spacing:0.06em;">
-        Action items before close
-      </h2>
-      <ol style="margin:0;padding-left:18px;font-family:Arial,sans-serif;font-size:12.5px;color:#1A1A1A;line-height:1.55;">
-        <li style="margin-bottom:6px;"><strong>RM Commentary (Section 10) is a placeholder</strong> — needs your authoring. Suggested topics in the memo.</li>
-        <li style="margin-bottom:6px;"><strong>Revenue reconciliation</strong> — Salesforce <code>Account.AnnualRevenue</code> is $64.5M; Boom spread FY 2025 is $44.9M. Recommend a quick call with Rachel Tomlinson tonight to confirm which figure is current.</li>
-        <li style="margin-bottom:6px;"><strong>Refresh Holloway's PFS</strong> — current one pre-dates this transaction. Listed as a condition precedent.</li>
-        <li style="margin-bottom:6px;"><strong>Pro-forma DSC compression</strong> — worth pre-socializing with the credit officer <u>before</u> committee surfaces it live.</li>
-      </ol>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #D6D3D1;padding-bottom:6px;">
+        <tr>
+          <td style="font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;padding-bottom:6px;">
+            Financial KPIs
+          </td>
+          <td align="right" style="font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;padding-bottom:6px;">
+            FYE 12/31/2025
+            <span style="display:inline-block;background-color:#FFF4ED;color:#5C5A60;border-radius:3px;padding:2px 6px;font-size:9px;font-weight:700;margin-left:6px;letter-spacing:0.02em;">Powered by Boom</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:10px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Revenue</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$44.9M</p>
+            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;">+3.0% YoY</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Adj. EBITDA</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">$8.3M</p>
+            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;">18.4% margin</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Leverage</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">2.18x</p>
+            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;">cov ≤ 3.00x</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">DSC</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:13px;color:#1A1A1A;font-weight:700;">1.42x</p>
+            <p style="margin:1px 0 0 0;font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;">cov ≥ 1.25x</p>
+          </td>
+          <td width="1%"></td>
+          <td width="19%" valign="top" style="background-color:#FAF8FB;border-top:2px solid #2D1A47;padding:8px 10px;">
+            <p style="margin:0;font-family:Arial,sans-serif;font-size:8.5px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Spread Status</p>
+            <p style="margin:3px 0 0 0;font-family:Arial,sans-serif;font-size:12px;color:#1F7A3A;font-weight:700;">Complete</p>
+          </td>
+        </tr>
+      </table>
     </td>
   </tr>
 
-  <!-- Source links -->
+  <!-- ===== LOANS ===== -->
+  <tr>
+    <td style="padding:22px 24px 0 24px;">
+      <p style="margin:0 0 6px 0;border-bottom:1px solid #D6D3D1;padding-bottom:6px;font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
+        Loans (2)
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td width="49%" valign="top" style="background-color:#FAF8FB;border:1px solid #D6D3D1;border-radius:4px;padding:10px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#2D1A47;">Working Capital Line</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:8.5px;font-weight:600;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;">Renewal — Secured RCF</td>
+              </tr>
+            </table>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Facility</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">$7.5M</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Outstanding</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">$4.3M</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Rate</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">7.50% (SOFR +225)</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Maturity</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">Jul 15, 2027</td>
+              </tr>
+            </table>
+          </td>
+          <td width="2%"></td>
+          <td width="49%" valign="top" style="background-color:#FAF8FB;border:1px solid #D6D3D1;border-radius:4px;padding:10px 12px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:12px;font-weight:700;color:#2D1A47;">Equipment Term Loan</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:8.5px;font-weight:600;color:#5C5A60;text-transform:uppercase;letter-spacing:0.05em;">New — 60mo Amortizing</td>
+              </tr>
+            </table>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Facility</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">$5.0M</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Outstanding</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">$5.0M</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Rate</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">7.85% (SOFR +260)</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Maturity</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:600;padding:2px 0;">Jul 15, 2031</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- ===== COVENANT COMPLIANCE ===== -->
+  <tr>
+    <td style="padding:18px 24px 0 24px;">
+      <p style="margin:0 0 6px 0;border-bottom:1px solid #D6D3D1;padding-bottom:6px;font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
+        Covenant Compliance (4)
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF8FB;border-radius:3px;margin-bottom:4px;">
+        <tr>
+          <td style="padding:7px 10px;font-family:Arial,sans-serif;">
+            <p style="margin:0;font-size:11px;font-weight:600;color:#1A1A1A;">Debt Service Coverage</p>
+            <p style="margin:1px 0 0 0;font-size:9px;color:#5C5A60;">DSC, TTM · Quarterly</p>
+          </td>
+          <td width="80" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;font-weight:600;">cov ≥ 1.25x</td>
+          <td width="60" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:700;">1.42x</td>
+          <td width="90" align="right" style="padding:7px 10px;">
+            <span style="display:inline-block;background-color:rgba(31,122,58,0.12);color:#1F7A3A;border-radius:3px;padding:3px 8px;font-family:Arial,sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Compliant</span>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF8FB;border-radius:3px;margin-bottom:4px;">
+        <tr>
+          <td style="padding:7px 10px;font-family:Arial,sans-serif;">
+            <p style="margin:0;font-size:11px;font-weight:600;color:#1A1A1A;">Maximum Debt to Worth</p>
+            <p style="margin:1px 0 0 0;font-size:9px;color:#5C5A60;">Funded Debt / TNW · Quarterly</p>
+          </td>
+          <td width="80" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;font-weight:600;">cov ≤ 3.00x</td>
+          <td width="60" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:700;">2.18x</td>
+          <td width="90" align="right" style="padding:7px 10px;">
+            <span style="display:inline-block;background-color:rgba(31,122,58,0.12);color:#1F7A3A;border-radius:3px;padding:3px 8px;font-family:Arial,sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Compliant</span>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF8FB;border-radius:3px;margin-bottom:4px;">
+        <tr>
+          <td style="padding:7px 10px;font-family:Arial,sans-serif;">
+            <p style="margin:0;font-size:11px;font-weight:600;color:#1A1A1A;">Minimum Liquidity</p>
+            <p style="margin:1px 0 0 0;font-size:9px;color:#5C5A60;">Unrestricted cash + availability · Quarterly</p>
+          </td>
+          <td width="80" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;font-weight:600;">cov ≥ $5.0M</td>
+          <td width="60" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:700;">$8.2M</td>
+          <td width="90" align="right" style="padding:7px 10px;">
+            <span style="display:inline-block;background-color:rgba(31,122,58,0.12);color:#1F7A3A;border-radius:3px;padding:3px 8px;font-family:Arial,sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Compliant</span>
+          </td>
+        </tr>
+      </table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAF8FB;border-radius:3px;margin-bottom:4px;">
+        <tr>
+          <td style="padding:7px 10px;font-family:Arial,sans-serif;">
+            <p style="margin:0;font-size:11px;font-weight:600;color:#1A1A1A;">Maximum CapEx</p>
+            <p style="margin:1px 0 0 0;font-size:9px;color:#5C5A60;">Fixed asset purchases · Calendar-year</p>
+          </td>
+          <td width="80" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:10px;color:#5C5A60;font-weight:600;">cov ≤ $7.5M</td>
+          <td width="60" align="right" style="padding:7px 8px;font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:700;">$1.3M</td>
+          <td width="90" align="right" style="padding:7px 10px;">
+            <span style="display:inline-block;background-color:rgba(31,122,58,0.12);color:#1F7A3A;border-radius:3px;padding:3px 8px;font-family:Arial,sans-serif;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">Compliant</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- ===== COLLATERAL + GUARANTOR ===== -->
+  <tr>
+    <td style="padding:14px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td width="58%" valign="top" style="padding-right:6px;">
+            <p style="margin:0 0 6px 0;border-bottom:1px solid #D6D3D1;padding-bottom:6px;font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
+              Collateral Coverage
+            </p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;padding:3px 0;">
+                  <strong>Working Capital Line</strong><br>
+                  <span style="font-size:9.5px;color:#5C5A60;">Eligible A/R + Inventory + Blanket M&amp;E</span><br>
+                  <span style="font-size:10px;color:#5C5A60;">$8.4M / $7.5M</span>
+                </td>
+                <td align="right" valign="top" style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;color:#1F7A3A;padding:3px 0;">112%</td>
+              </tr>
+              <tr><td colspan="2" style="border-top:1px dashed #D6D3D1;height:0;line-height:0;font-size:0;padding-top:4px;">&nbsp;</td></tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;padding:3px 0;">
+                  <strong>Equipment Term Loan</strong><br>
+                  <span style="font-size:9.5px;color:#5C5A60;">Blanket M&amp;E + 3x Mazak INTEGREX i-400S CNCs</span><br>
+                  <span style="font-size:10px;color:#5C5A60;">$9.3M / $5.0M</span>
+                </td>
+                <td align="right" valign="top" style="font-family:Arial,sans-serif;font-size:13px;font-weight:700;color:#1F7A3A;padding:3px 0;">185%</td>
+              </tr>
+            </table>
+          </td>
+          <td width="42%" valign="top" style="padding-left:6px;">
+            <p style="margin:0 0 6px 0;border-bottom:1px solid #D6D3D1;padding-bottom:6px;font-family:Arial,sans-serif;font-size:10px;color:#2D1A47;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;">
+              Guarantor
+            </p>
+            <p style="margin:6px 0 4px 0;font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;line-height:1.4;">
+              <strong>Margaret Holloway</strong><br>
+              <span style="font-size:9.5px;color:#5C5A60;">Chief Executive Officer</span>
+            </p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Structure</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:10.5px;color:#1A1A1A;font-weight:600;padding:2px 0;">Joint &amp; Several</td>
+              </tr>
+              <tr>
+                <td style="font-family:Arial,sans-serif;font-size:9px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.04em;padding:2px 0;">Total Guaranty</td>
+                <td align="right" style="font-family:Arial,sans-serif;font-size:11px;color:#1A1A1A;font-weight:700;padding:2px 0;">$12.5M</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- Mid-banner -->
+  <tr>
+    <td style="padding:20px 24px 0 24px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#EFE9F4;">
+        <tr>
+          <td style="padding:8px 12px;text-align:center;font-family:Arial,sans-serif;font-size:9px;color:#2D1A47;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">
+            Truist — Internal — Draft, Pending Credit Committee Review
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+
+  <!-- ===== SOURCES & RECORDS ===== -->
   <tr>
     <td style="padding:22px 24px 0 24px;border-top:1px solid #D6D3D1;">
       <h2 style="margin:18px 0 10px 0;font-family:Arial,sans-serif;font-size:11px;font-weight:700;color:#2D1A47;text-transform:uppercase;letter-spacing:0.06em;">
@@ -134,8 +381,25 @@
         </tr>
         <tr>
           <td style="padding:3px 0;font-family:Arial,sans-serif;font-size:12.5px;">
-            <a href="https://bankinggpt--banking.sandbox.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/a5Fbb000000HA1NEAW/view" style="color:#2D1A47;text-decoration:none;font-weight:600;">→ Product Package</a>
-            <span style="color:#5C5A60;"> · Piedmont Precision C&amp;I Credit Package</span>
+            <details style="margin:0;">
+              <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+                <span>
+                  <a href="https://bankinggpt--banking.sandbox.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/a5Fbb000000HA1NEAW/view" style="color:#2D1A47;text-decoration:none;font-weight:600;">→ Product Package</a>
+                  <span style="color:#5C5A60;"> · Piedmont Precision C&amp;I Credit Package</span>
+                </span>
+                <span style="font-size:10px;color:#5C5A60;margin-left:8px;">▾ 2 loans</span>
+              </summary>
+              <div style="margin:8px 0 4px 18px;padding:8px 0 0 0;border-top:1px dashed #D6D3D1;">
+                <p style="margin:4px 0;font-family:Arial,sans-serif;font-size:12px;color:#1A1A1A;">
+                  <a href="https://bankinggpt--banking.sandbox.lightning.force.com/lightning/r/LLC_BI__Loan__c/a3Lbb000000WCLN1AAP/view" style="color:#2D1A47;text-decoration:none;font-weight:600;">↳ Working Capital Line</a>
+                  <span style="color:#5C5A60;"> · $7.5M · Renewal — Secured RCF</span>
+                </p>
+                <p style="margin:4px 0;font-family:Arial,sans-serif;font-size:12px;color:#1A1A1A;">
+                  <a href="https://bankinggpt--banking.sandbox.lightning.force.com/lightning/r/LLC_BI__Loan__c/a3Lbb000000ETL1AAP/view" style="color:#2D1A47;text-decoration:none;font-weight:600;">↳ Equipment Term Loan</a>
+                  <span style="color:#5C5A60;"> · $5.0M · New — 60mo Amortizing</span>
+                </p>
+              </div>
+            </details>
           </td>
         </tr>
         <tr>
@@ -154,7 +418,7 @@
     </td>
   </tr>
 
-  <!-- Interactive artifacts CTA -->
+  <!-- ===== INTERACTIVE ARTIFACTS — two buttons ===== -->
   <tr>
     <td style="padding:20px 24px 0 24px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
