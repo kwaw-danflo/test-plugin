@@ -142,11 +142,13 @@ After parsing, assemble:
   },
   loans: [{
     name, product, loanClass,
+    shortName,                         // NEW: brief form (e.g. "Working Capital RCF") for compact source card
     facility, outstanding, fundingAtClose,
     interestRate, spread,
     maturity, termMonths,
     action,                            // derived label, e.g. "Renewal — Senior Secured RCF"
   }],
+  loansCount,                          // count of loans (for the source card meta line)
   covenants: [{
     typeName, detail,
     threshold, latestValue,
@@ -178,8 +180,8 @@ Covenant status pill colors (use the brand tokens from `../../assets/brand-token
 
 ## Edge cases
 
-- **No Boom spread yet** (`status` ≠ `completed`): render the Financial KPIs section with `—` placeholders and a small "Spread pending" badge in place of the Boom attribution.
-- **Boom failed**: same as pending, but with a warning icon and the text "Spread failed — see Boom UI".
+- **No Boom spread yet** (`status` ≠ `completed`): render the Financial KPIs section with `—` placeholders for the financial metrics. **Always keep the "Powered by [Boom]" attribution chip visible** in the section head — the Boom logo is part of the attribution chain and stays present regardless of spread status. The actual spread status is communicated via the "Spread Status" KPI cell (which can read `Pending`, `Processing`, `Failed`, or — when completed — the period end date).
+- **Boom failed**: same as pending; Boom logo remains in attribution chip. The "Spread Status" KPI shows `Failed — see Boom UI`.
 - **No guarantor**: hide the guarantor tile; collateral tile spans full width.
 - **More than 2 loans**: wrap loan tiles 2-per-row.
 - **Covenant breached or in exception**: still render; use the appropriate pill color.
