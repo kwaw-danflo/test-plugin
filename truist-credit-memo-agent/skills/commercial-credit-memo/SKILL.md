@@ -58,11 +58,64 @@ Two synchronized formats: live HTML artifact in Cowork's right panel (uses `asse
 
 Tokens live in `../../assets/brand-tokens.css`. The classification banner `TRUIST — INTERNAL — DRAFT, PENDING CREDIT COMMITTEE REVIEW` appears on every page in primary purple (#2D1A47). Logo inlined from `../../assets/truist-wordmark.svg`. See `../../assets/brand-notes.md` for what's official Truist vs. derived.
 
+## Pre-workspace intake form
+
+Before opening the full memo workspace, render a brief **intake form** via `show_widget` so the user can confirm / tune key parameters. The form is a context-rich confirmation step, NOT an interrogation. **Pre-fill every field that can be derived from data already retrieved.** Only ask for inputs the agent genuinely doesn't know.
+
+Default behavior: when the user explicitly says "use defaults", "skip the form", or "just open it", bypass the form entirely and proceed straight to the workspace with auto-detected values. The form exists for when the user wants to inspect or change something before kicking off the heavy work.
+
+### Form fields and their pre-fill logic
+
+1. **Credit action** — auto-select from the Product Package data:
+   - `LLC_BI__New_Money__c > 0` AND existing facility being renewed → "Renewal + new money"
+   - All facilities expiring within the window, no new money → "Annual review"
+   - New facility(ies) only, no existing renewal → "New money only"
+   - Covenant or pricing change only, no commitment change → "Modification"
+   Show all options as selectable chips, but visually emphasize the auto-detected one (e.g., filled background, "auto-detected" tag).
+
+2. **Financials as-of date** — default to the latest fiscal year-end available (typically the date on the most recent completed Boom spread, or `Account.LLC_BI__Last_FYE__c` if present). User can pick a different date.
+
+3. **Financials source** — show three things together:
+   - **Files already in Boom for this borrower** — query Boom's `/companies/external-id/{salesforceAccountId}` to get `fileIds`, then list the most recent 3-5 files with: filename, period covered (`endDate` of statements), status (Completed / Processing / Pending / Failed), upload date. If a file is `Completed`, give it a "Use this" radio button. Pre-select the most recent completed file.
+   - **Upload new file** — keep the file-upload control visible for cases where new financials arrived
+   - **Skip / proceed with placeholders** — for cases where the agent should write the memo before a spread is available, marking financial sections as "pending"
+
+4. **Peer set scope (NAICS)** — provide a curated set of options derived from the borrower's NAICS code, with helper text. For NAICS 332710 (Machine Shops), the options should look like:
+
+   | Option | NAICS | Description |
+   |---|---|---|
+   | **Exact** (default) | 332710 | Machine Shops — closest comp set |
+   | **Broader sub-sector** | 3327 | Metalworking Machinery Manufacturing |
+   | **Sector** | 332 | Fabricated Metal Product Manufacturing |
+   | **Adjacent — Machine Tool Mfg** | 333517 | Machine Tool Manufacturing — upstream peers |
+   | **Adjacent — Industrial Distribution** | 423830 | Industrial Machinery Wholesalers — downstream peers |
+   | **Custom** | (text input) | Enter a specific NAICS |
+
+   The exact mapping varies by borrower's NAICS — use the borrower's NAICS hierarchy:
+   - 6-digit: borrower's exact code (default)
+   - 5-digit: parent industry (one step broader)
+   - 4-digit: industry group
+   - 3-digit: sub-sector
+   - 1-2 adjacent codes: derived from the agent's knowledge of related industries
+   - Custom: text input
+
+   Include this helper text below the section: *"This NAICS choice controls which public companies the agent fetches from EDGAR for peer comparisons. Broader sets give more comps but less precise matches. Adjacent codes are useful when the exact set is thin or when cross-industry context matters."*
+
+5. **Anything else to flag** — free-text optional. For things like "sponsor exit anticipated mid-2026" or "client requested a covenant relaxation we should preview". Leave blank if nothing.
+
+### Form actions
+
+Two buttons:
+- **Open workspace with these defaults** (primary, dark) — proceeds with auto-detected + selected values
+- **Skip form, just open** (secondary, link-style) — bypasses the form entirely on this and future memos for this borrower in this session
+
+Keep the form compact — one screen, no scrolling on a standard laptop display. If a section would push it over the fold, collapse less-critical sections (peer set scope, "anything else to flag") behind a "More options" disclosure.
+
 ## When to ask vs. proceed
 
 **Ask** when: multiple Account candidates match the borrower; multiple loans on the Account; Boom spread fails or hangs; a covenant computes to a breach (confirm whether to flag in Executive Summary or escalate to RM first); peer set has fewer than 3 clean public peers (broaden NAICS or accept smaller).
 
-**Proceed** when: data is unambiguous; the methodology specifies a single answer; the user has already disambiguated.
+**Proceed** when: data is unambiguous; the methodology specifies a single answer; the user has already disambiguated; the user said "use defaults" or "skip the form".
 
 ## Failure modes
 
