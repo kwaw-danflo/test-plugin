@@ -267,17 +267,73 @@ This wording makes it transparent which path executed, so the user can verify be
 
 Reference: [How to Use Document Manager Placeholder APIs (nCino)](https://ncino.my.site.com/s/article/HowtoUseDocumentManagerPlaceholderAPIs)
 
-### E. Email distribution
+### E. Email distribution — branded HTML draft
 
-Trigger: the user asks to "email me a copy," "send me the memo," "send to [email address]," or similar.
+Trigger: the user asks to "email me a copy," "send me the memo," "draft an email," "send to [colleague]," "share with the RM," or similar.
 
-Approach:
-1. Use the user-level Gmail connector tools (whatever Cowork exposes) to compose a new message.
-2. Default recipient: the user's Accenture email if previously stated; otherwise ask the user for the address.
-3. Subject: `[Borrower] — Draft Credit Memo` — e.g., `Atlas Industrial Supply — Draft Credit Memo`
-4. Body: brief and casual. One short paragraph. Example: `Here is a copy of the draft credit memo for Atlas Industrial Supply. Pending RM and committee review.`
-5. Attach the PDF from `output/`.
-6. Send and confirm completion to the user with a summary of what was sent and to whom.
+**Output is a Gmail DRAFT** (not a sent message) so the user can review, add personal context, and click Send themselves. Use the Gmail connector's `create_draft` (or equivalent) action — not `send_message`.
+
+The email body is a **Truist-branded HTML email** rendered from `truist-credit-memo-agent/skills/commercial-credit-memo/assets/email-template.html`. This is not a plain-text note — it's a deliverable that mirrors the deal-summary-widget visual treatment, with the borrower header band, KPI strip, covenant summary, action items, source-record hyperlinks, and a signature block.
+
+**Workflow**:
+
+1. **Read the email template ONCE**: `truist-credit-memo-agent/skills/commercial-credit-memo/assets/email-template.html`.
+
+2. **Collect the data** (most of this is already in session memory from earlier capabilities):
+   - `borrower.name`, `borrower.industry`, `borrower.naics`, `borrower.customerSinceYear`, `borrower.riskGrade`, `borrower.salesforceUrl`
+   - `exposure.packageName`, `exposure.totalCommitment`, `exposure.outstanding`, `exposure.salesforceUrl`
+   - `financials.leverage`, `financials.leverageCovenant`, `financials.dsc`, `financials.dscCovenant`, `financials.revenue`, `financials.revenueYoYPct`, `financials.ebitda`, `financials.ebitdaMarginPct`, `financials.asOfDate`
+   - `memoType` (Annual Review / Renewal / New Money / Modification)
+   - `recommendation` — one-sentence proposed action from the memo
+   - `covenantSummary` — one-line phrasing, e.g., "All four currently compliant. Tightest is DSC at 1.42x vs. 1.25x trigger (+14% cushion)."
+   - `actionItemsHtml` — concatenated `<li>` blocks, one per action item. Action items are the things the recipient needs to do or weigh in on before committee. Common items:
+     - "RM Commentary (Section 10) is a placeholder — needs your authoring."
+     - "Revenue reconciliation — Salesforce Account.AnnualRevenue is $X; Boom spread is $Y. Recommend confirming which figure is current."
+     - "Refresh personal financial statement / guarantor PFS — current one predates this transaction."
+     - "Pro-forma covenant compression — worth pre-socializing before committee surfaces it."
+   - `docmanPlaceholderUrl` — Salesforce Lightning URL to the DocMan placeholder (if Capability D already ran; otherwise omit or link to Product Package's DocMan view)
+   - `boomFileUrl` — `https://app.boom.build/files/<fileId>` or similar (verify Boom's web UI URL pattern)
+   - `coworkOpenLinkHtml` — see "Open in Cowork link" section below
+   - `sender.name`, `sender.title`, `sender.org`, `sender.email`, `senderPhoneHtml` — see "Signature defaults" below
+
+3. **Substitute placeholders** in the template. For action items, generate the `<li>` blocks per the pattern in the template comment:
+   ```html
+   <li style="margin-bottom:6px;"><strong>RM Commentary (Section 10) is a placeholder</strong> — needs your authoring. Suggested topics in the memo.</li>
+   ```
+
+4. **Construct the Gmail draft** via the Gmail connector. The draft must include:
+   - **To**: the recipient(s) — ask the user if not specified
+   - **Subject**: `[Borrower] — Draft Credit Memo for [Memo Type]` — e.g., `Atlas Industrial Supply — Draft Credit Memo for Annual Review`
+   - **Body (HTML)**: the rendered template
+   - **Attachment**: the PDF from `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`
+
+5. **Confirm to the user**: tell them the draft is in their Drafts folder, name the recipient and subject. Don't auto-send.
+
+### Signature defaults
+
+If the user hasn't specified, default to:
+- `sender.name`: Noland Smith
+- `sender.title`: Senior Manager · Banking & Capital Markets
+- `sender.org`: Accenture
+- `sender.email`: noland.smith@accenture.com
+- `senderPhoneHtml`: omit (set to empty string) unless the user provides a phone
+
+For someone other than Noland sending (e.g., demonstrating on behalf of a colleague), ask the user for the name/title to use.
+
+### "Open in Cowork" link
+
+If a Cowork artifact share URL is available for this memo's workspace, the email includes a prominent CTA: "**Open this memo in Cowork to add your input →**" — a purple button that opens the memo as an editable artifact in a new Cowork session for the recipient.
+
+The Cowork artifact share URL pattern is not yet a stable, documented Anthropic feature as of the current Cowork release (May 2026). Two paths:
+
+- **If `mcp__cowork__create_share_link` (or similar Cowork tool) is available** in this session: call it to mint a share URL for the current memo artifact, then substitute the URL into `coworkOpenLinkHtml`.
+- **If no Cowork share mechanism exists**: leave `coworkOpenLinkHtml` empty. Don't render a broken button — the template's source-record hyperlinks and PDF attachment are sufficient for collaboration.
+
+The template's "Open in Cowork" region is wrapped in a single substitution slot so it gracefully no-ops when empty.
+
+### Attachment note
+
+If the user wants the email to go out WITHOUT the PDF attached (e.g., "just draft the email body, I'll attach manually"), skip the attachment step and tell the user where the PDF lives (`output/<filename>.pdf`) so they can drag it in.
 
 ---
 
