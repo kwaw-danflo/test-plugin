@@ -320,16 +320,27 @@ If the user hasn't specified, default to:
 
 For someone other than Noland sending (e.g., demonstrating on behalf of a colleague), ask the user for the name/title to use.
 
-### "Open in Cowork" link
+### "View interactive summary" link (artifact publishing)
 
-If a Cowork artifact share URL is available for this memo's workspace, the email includes a prominent CTA: "**Open this memo in Cowork to add your input →**" — a purple button that opens the memo as an editable artifact in a new Cowork session for the recipient.
+The email template includes a CTA region for "View the interactive summary →" — a purple button that opens the published deal-summary widget in the recipient's browser. The recipient sees the same Truist-branded HTML widget the agent rendered in Cowork's artifact panel, fully interactive, no login required.
 
-The Cowork artifact share URL pattern is not yet a stable, documented Anthropic feature as of the current Cowork release (May 2026). Two paths:
+**Important state-of-the-art notes (May 2026)**:
+- Claude.ai artifacts CAN be published to public URLs that anyone can view and interact with ([docs](https://support.claude.com/en/articles/9547008-publishing-and-sharing-artifacts)). Non-users can view; Claude users get full customization.
+- Cowork **Live Artifacts** (the persistent dashboard kind) are NOT shareable yet — sharing is on Anthropic's roadmap but not available at this release ([docs](https://support.claude.com/en/articles/14729249-use-live-artifacts-in-claude-cowork)).
+- Real-time Cowork session sharing (full co-editing alongside Claude) is **not planned** per GitHub issue #27702.
 
-- **If `mcp__cowork__create_share_link` (or similar Cowork tool) is available** in this session: call it to mint a share URL for the current memo artifact, then substitute the URL into `coworkOpenLinkHtml`.
-- **If no Cowork share mechanism exists**: leave `coworkOpenLinkHtml` empty. Don't render a broken button — the template's source-record hyperlinks and PDF attachment are sufficient for collaboration.
+**Two operational paths**:
 
-The template's "Open in Cowork" region is wrapped in a single substitution slot so it gracefully no-ops when empty.
+1. **Manual publishing (works today)**: After the agent renders the deal-summary-widget via `show_widget`, the user clicks "Publish" in Cowork's artifact panel UI, copies the public URL, and pastes it into the draft email manually. The agent can prompt the user with this instruction explicitly when drafting the email.
+
+2. **Programmatic publishing (when Cowork exposes it)**: If a tool like `mcp__cowork__publish_artifact` becomes available, the agent calls it to mint the URL automatically and substitutes it into `coworkOpenLinkHtml`. Today no such tool is exposed in Cowork's MCP surface — but the template slot is structured to accept it when shipped.
+
+**Agent behavior** when drafting the email:
+- If the prior `show_widget` rendered a deal-summary widget in this session, suggest in the draft: "Publish the deal-summary widget in the artifact panel and paste the public URL here →" with a clear placeholder in the email body.
+- If a publish tool is available, use it and substitute the URL inline.
+- If neither: leave the CTA region empty (the template's other hyperlinks — Salesforce records, PDF — are sufficient for collaboration).
+
+The template's "View interactive summary" region is wrapped in a single substitution slot (`{{coworkOpenLinkHtml}}`) so it gracefully no-ops when empty.
 
 ### Attachment note
 
