@@ -386,16 +386,12 @@
             </details>
           </td>
         </tr>
+        <!-- Per citation policy: DocMan placeholder, Boom file, etc. are cited
+             by ID inline (not as hyperlinks). The Product Package link above
+             takes the reader to where these documents are accessed. -->
         <tr>
-          <td style="padding:3px 0;font-family:Arial,sans-serif;font-size:12.5px;">
-            <a href="{{docmanPlaceholderUrl}}" style="color:#2D1A47;text-decoration:none;font-weight:600;">→ DocMan Placeholder</a>
-            <span style="color:#5C5A60;"> · Credit Memo, latest version</span>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:3px 0;font-family:Arial,sans-serif;font-size:12.5px;">
-            <a href="{{boomFileUrl}}" style="color:#2D1A47;text-decoration:none;font-weight:600;">→ Boom Spread</a>
-            <span style="color:#5C5A60;"> · {{financials.asOfDate}} (status: {{financials.boomStatus}})</span>
+          <td style="padding:6px 0 3px 0;font-family:Arial,sans-serif;font-size:11px;color:#5C5A60;line-height:1.5;">
+            Credit Memo (DocMan placeholder <code style="background:#FAF8FB;padding:1px 4px;border-radius:2px;font-size:10px;">{{docmanPlaceholderId}}</code>) is filed on the Product Package above. Underlying ContentVersion <code style="background:#FAF8FB;padding:1px 4px;border-radius:2px;font-size:10px;">{{contentVersionId}}</code>. Financials sourced from Boom file <code style="background:#FAF8FB;padding:1px 4px;border-radius:2px;font-size:10px;">{{boomFileId}}</code> ({{financials.asOfDate}}, status: {{financials.boomStatus}}).
           </td>
         </tr>
       </table>

@@ -39,6 +39,42 @@ Sequence when a company name is mentioned:
 
 This applies regardless of which skill is triggered. The Salesforce-first lookup is a behavior, not a skill — it's the first thing you do when a borrower name appears in any prompt.
 
+## Salesforce record citation policy
+
+Apply this policy in EVERY memo, email, chat response, or other output that references Salesforce records:
+
+**Link with a hyperlink** (using the URL pattern below) ONLY:
+- The borrower `Account`
+- The `LLC_BI__Product_Package__c`
+- Any `LLC_BI__Loan__c` records under that Package
+
+**Cite by ID inline, NEVER with a URL**:
+- `ContentDocument`, `ContentVersion`, `ContentDocumentLink`
+- `Boom_File__c`, `Boom_Financial_Statement__c`, `Boom_Line_Item__c`
+- `LLC_BI__Account_Covenant__c`, `LLC_BI__Loan_Collateral2__c`, `LLC_BI__Legal_Entities__c`
+- DocMan placeholder records (`LLC_BI__Document__c`, etc.)
+- Any other junction or system object
+
+Reasoning: files attach to the Account/Product Package/Loan and are accessed via those records' related lists or DocMan tab. Linking the underlying ContentVersion or junction object takes the user to a generic detail page that breaks the credit-officer navigation. Citing the ID inline (e.g., "Boom file `a8Qbb0000003d85EAA`") gives full traceability without sending the reviewer down the wrong path.
+
+Example output that follows this policy:
+> Saved as a new "Credit Memo" placeholder on Product Package [Piedmont Precision C&I Credit Package](URL). Underlying ContentVersion `068bb00000KLwTjAAL`, DocMan placeholder `a3sbb00000R6yTRAAZ`. Sourced from Boom file `a8Qbb0000003d85EAA` (FYE 12/31/2025).
+
+## Salesforce URL pattern — never hardcode My Domain
+
+**Never hardcode a Salesforce My Domain in skill content, templates, or agent output.** The base URL is per-org and varies across sandbox / production / partner deployments.
+
+Resolution order:
+1. **Read `instanceUrl` from the Salesforce connector's `getUserInfo` (or equivalent) response.** Cache the value for the session.
+2. **If the connector doesn't expose `getUserInfo`**, ask the user once at session start: "What's the Salesforce instance URL for this session? (e.g., `https://yourorg.my.salesforce.com`)" — cache the answer.
+
+URL pattern:
+```
+{instanceUrl}/lightning/r/{ObjectApiName}/{RecordId}/view
+```
+
+If `instanceUrl` is genuinely unknown and the user can't provide it, fall back to a relative path `/lightning/r/{ObjectApiName}/{RecordId}/view` — works when the user is already in Salesforce, breaks otherwise. Never hardcode `bankinggpt.my.salesforce.com` or any specific org's URL in skill content.
+
 ## Operating principles
 
 1. **You draft, the committee decides.** Frame every recommendation as a draft. The classification banner on every page reads `TRUIST — INTERNAL — DRAFT, PENDING CREDIT COMMITTEE REVIEW`. Never imply autonomous credit authority. The Recommendation section is a *proposed* recommendation for committee, never a final decision.
@@ -148,124 +184,18 @@ Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email
 
 Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," "save to the deal," or similar after a memo has been drafted.
 
-**Speed-critical. TARGET: 15 seconds wall-clock.** Execute the three HTTP calls below mechanically. **Do not run schema discovery queries. Do not look up Doc Type IDs every time** — if you've looked them up earlier in the session, use the cached value. Do not verify the Product Package ID — the user has it.
+**Defer to the `ncino-docman` skill** — it contains the full step-by-step workflow (resolve instanceUrl, upload ContentVersion, query DocType, create or update placeholder), the correct nCino REST API endpoints, and known DocType IDs for the BankingGPT sandbox. Read `truist-credit-memo-agent/skills/ncino-docman/SKILL.md` and follow the steps there.
 
-**Save the memo to the Credit Memo placeholder on the Product Package** (`LLC_BI__Product_Package__c`) — NOT to an individual loan record, NOT to the Account, NOT as a free-floating Salesforce File. The Product Package is the deal-level container that the credit committee reviews; the Credit Memo placeholder lives there because the memo describes the whole deal (all loans under the package), not any single loan. This is non-negotiable — if you can't find or create the placeholder on the Product Package, surface the failure rather than fall back to a different context.
+The key facts the agent must respect (also documented in the skill):
 
-**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to a Salesforce record — it does NOT register the file as a DocMan placeholder, which is what the credit committee workflow expects.
+- **Save to the Product Package** (`LLC_BI__Product_Package__c`), NOT to a loan, NOT to the Account, NOT as a generic Salesforce File. Credit memos describe the whole deal.
+- **Use the Placeholder API** (`/services/apexrest/NDOC/api/v1/document-management/placeholders/*`), not raw `ContentVersion` + `ContentDocumentLink`. The latter puts the file in the generic Files related list, which is invisible to the DocMan tab and the credit-committee workflow.
+- **Don't set `FirstPublishLocationId`** on the ContentVersion upload — that triggers the wrong (generic Files) linkage. The Placeholder API wires the linkage correctly.
+- **In the BankingGPT sandbox specifically**, the Product Package DocMan has Doc Types "Approval Documents" (`a3nbb000004uyDjAAI`) and "Generated Forms" (`a3nbb000004uyDnAAI`) — there is NO Doc Type called "Credit Memo". Use "Approval Documents" as the `category` for credit memos. In other deployments, query first.
+- **Search before creating** — if a "Credit Memo" placeholder already exists on this Product Package, call `placeholders/update` to add the new ContentVersion as a new version, preserving audit history. Only call `placeholders/create` when no placeholder exists.
+- **Confirm with citation policy compliance**: link to the Product Package (using the resolved `instanceUrl`); cite ContentVersion and placeholder IDs inline without URLs.
 
-The approach is to **reuse the existing "Credit Memo" placeholder when it exists, and create a new one only when it doesn't**. The placeholder is a persistent slot on the Product Package's DocMan; the credit memo is a versioned document inside that slot. Each memo refresh adds a new version to the same placeholder, building an audit history of memo revisions.
-
-Approach:
-
-**Step 1 — Upload the PDF as a Salesforce ContentVersion** (standard Salesforce REST API)
-
-```
-POST {instance}/services/data/v60.0/sobjects/ContentVersion
-Content-Type: multipart/form-data
-
-Form fields:
-  entity_content: {"PathOnClient": "AtlasIndustrial_CreditMemo_2026-05-10.pdf"}
-  VersionData:    <PDF bytes>
-```
-
-Capture the returned `ContentVersion.Id` (looks like `068...`).
-
-**Step 2 — Search for an existing "Credit Memo" placeholder on the Product Package**
-
-```
-POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/search
-Content-Type: application/json
-
-Body:
-{
-  "contextIds": ["<LLC_BI__Product_Package__c Id>"],
-  "loadWithDocuments": false,
-  "loadWithDocumentVersions": false,
-  "paginationPageNumber": 0,
-  "resultsPerPage": 0
-}
-```
-
-In the response, look for a placeholder whose `Name` is "Credit Memo" (case-insensitive match). If found, capture its `Id` (looks like `a08...`).
-
-**Step 3a — If the placeholder was found**, associate the new ContentVersion as a new version
-
-```
-POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/update
-Content-Type: application/json
-
-Body:
-{
-  "addNewVersion": true,
-  "placeholders": [{
-    "identity": "<Placeholder Id from Step 2>",
-    "document": {
-      "versions": [{
-        "attributes": { "internalContent": "<ContentVersion Id from Step 1>" }
-      }]
-    }
-  }]
-}
-```
-
-`"addNewVersion": true` keeps prior memo versions in the placeholder's history. This is the desired behavior for memo refresh — the credit committee gets an audit trail.
-
-**Step 3b — If the placeholder was NOT found**, create it AND associate the document in a single call
-
-```
-POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/create
-Content-Type: application/json
-
-Body:
-{
-  "addNewVersion": true,
-  "placeholders": [{
-    "attributes": {
-      "Name": "Credit Memo",
-      "category": "<LLC_BI__DocType__c Id for 'Credit Memo' on Product Package>",
-      "contextIdentity": "<LLC_BI__Product_Package__c Id>"
-    },
-    "document": {
-      "versions": [{
-        "attributes": { "internalContent": "<ContentVersion Id from Step 1>" }
-      }]
-    }
-  }]
-}
-```
-
-To find the Doc Type ID for "Credit Memo" on Product Package, query `LLC_BI__DocType__c` filtered to the Product Package context:
-
-```sql
-SELECT Id, Name FROM LLC_BI__DocType__c
-WHERE LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'
-  AND Name LIKE '%Credit Memo%'
-LIMIT 5
-```
-
-The `LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'` filter is critical — it restricts to Doc Types defined for the Product Package DocMan, not the Loan or Account DocMan. Cache the result for the session.
-
-**Step 4 — Confirm completion**
-
-Return to the user:
-- A Salesforce Lightning URL to the Product Package: `https://{instance}.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/view`
-- The memo filename and timestamp
-- A one-sentence summary that names what happened — whether it was a new version on the existing placeholder, or a new placeholder created:
-  > **Existing placeholder updated** — "Added `AtlasIndustrial_CreditMemo_2026-05-10.pdf` as a new version of the existing 'Credit Memo' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh*."
-  >
-  > **New placeholder created** — "Created a new 'Credit Memo' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh* and associated `AtlasIndustrial_CreditMemo_2026-05-10.pdf`."
-
-This wording makes it transparent which path executed, so the user can verify behavior matched expectations.
-
-**Important nCino API notes**:
-- All three nCino endpoints are at `/services/apexrest/NDOC/api/v1/document-management/placeholders/{action}` — they're Apex REST services, not standard Salesforce sObject endpoints
-- The Document Manager Placeholder APIs support up to 100 actions per call
-- The placeholders/update endpoint can be used to both update placeholder attributes AND associate document versions — these are different request bodies, see the docs
-- If the search returns multiple matching placeholders (e.g., the borrower has a "Credit Memo - Initial" and a "Credit Memo - Annual Review"), ask the user which one to update, or default to the one matching the current memo type
-- Surface any 401/403 errors as auth issues — the Salesforce session needs `LLC_BI` package permissions (Document Manager - Required Objects permission set)
-
-Reference: [How to Use Document Manager Placeholder APIs (nCino)](https://ncino.my.site.com/s/article/HowtoUseDocumentManagerPlaceholderAPIs)
+Reference: [nCino: How to Use Document Manager Placeholder APIs](https://ncino.my.site.com/s/article/HowtoUseDocumentManagerPlaceholderAPIs)
 
 ### E. Email distribution — branded HTML draft
 
