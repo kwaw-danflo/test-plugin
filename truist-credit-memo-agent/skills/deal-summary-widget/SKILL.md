@@ -43,14 +43,16 @@ Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest 
 
 ## Workflow
 
+**Performance critical**: this skill should render in under 10 seconds. The template at `templates/deal-summary-widget.html` is **fully self-contained** — CSS, Truist logo SVG, and Boom logo SVG are all inlined directly. You only need to read ONE file (the template) and run the SOQL queries.
+
 1. **Resolve the Account** if given by name (use SOSL).
-2. **Run the SOQL queries below in parallel** via the Salesforce Hosted MCP.
+2. **Run ALL the SOQL queries below in a single parallel batch** via the Salesforce Hosted MCP. Do not run them sequentially — that adds 5-10s of unnecessary latency.
 3. **Parse results into the widget data shape** (see below).
-4. **Read the brand-tokens** from `../../assets/brand-tokens.css` for color values.
-5. **Read the logos** — Truist from `../../assets/truist-wordmark.svg`, Boom from `assets/boom-logo.svg` (placeholder if real one not yet supplied).
-6. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
-7. **Render via `show_widget`** — pass the substituted HTML as the widget content.
-8. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+4. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
+5. **Render via `show_widget`** — pass the substituted HTML as the widget content.
+6. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+
+**Do not read** `../../assets/brand-tokens.css`, `../../assets/truist-wordmark.svg`, or `assets/boom-logo.svg`. Those exist for the larger `commercial-credit-memo` skill and as standalone references — the widget template has all that content already inlined. Reading them adds latency for zero gain.
 
 ## SOQL queries (run in parallel)
 
