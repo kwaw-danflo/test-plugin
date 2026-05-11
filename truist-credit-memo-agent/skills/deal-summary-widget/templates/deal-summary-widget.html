@@ -1,0 +1,523 @@
+<!--
+  Deal Summary Widget — v1 template
+  Rendered inline via Cowork show_widget. Single-screen, ~720-900px tall.
+  Substitute every {{placeholder}} with values from the data shape in SKILL.md.
+  Inline all SVG logos. Self-contained — no external CSS, no external scripts.
+-->
+<div class="deal-widget">
+<style>
+  .deal-widget {
+    --truist-primary: #2D1A47;
+    --truist-secondary: #1B2D5B;
+    --truist-tint: #EFE9F4;
+    --body: #1A1A1A;
+    --muted: #5C5A60;
+    --slate: #D6D3D1;
+    --paper: #FFFFFF;
+    --off-paper: #FAF8FB;
+    --pass: #1F7A3A;
+    --watch: #B45309;
+    --breach: #A8211B;
+    --pass-bg: rgba(31, 122, 58, 0.12);
+    --watch-bg: rgba(180, 83, 9, 0.12);
+    --breach-bg: rgba(168, 33, 27, 0.12);
+    --waived-bg: rgba(92, 90, 96, 0.12);
+    --boom-coral: #D85A30;
+    --boom-bg: #FFF4ED;
+    --font: "DM Sans", "Inter", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+
+    font-family: var(--font);
+    color: var(--body);
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--paper);
+    border: 1px solid var(--slate);
+    border-radius: 6px;
+    overflow: hidden;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .deal-widget * { box-sizing: border-box; }
+
+  /* ===== Header band ===== */
+  .dw-header {
+    background: var(--truist-primary);
+    color: var(--paper);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .dw-logo {
+    height: 28px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+  }
+  .dw-logo svg { height: 28px; width: auto; }
+  .dw-logo svg * { fill: #FFFFFF !important; }
+  .dw-borrower {
+    flex: 1;
+    min-width: 0;
+  }
+  .dw-borrower-name {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+  .dw-borrower-meta {
+    font-size: 11.5px;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+  .dw-rating-pill {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .dw-rating-pill .rating-value {
+    font-size: 16px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  /* ===== Body grid ===== */
+  .dw-body {
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  /* ===== Section header ===== */
+  .dw-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dw-section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--slate);
+    padding-bottom: 4px;
+  }
+  .dw-section-title {
+    color: var(--truist-primary);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0;
+    flex: 1;
+  }
+  .dw-section-meta {
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .dw-boom-attribution {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--boom-bg);
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--boom-coral);
+    letter-spacing: 0.02em;
+  }
+  .dw-boom-attribution svg { height: 12px; width: 12px; }
+
+  /* ===== KPI strips ===== */
+  .dw-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .dw-kpi {
+    background: var(--off-paper);
+    border-top: 2px solid var(--truist-primary);
+    padding: 8px 10px;
+    border-radius: 0 0 3px 3px;
+  }
+  .dw-kpi-label {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 2px;
+    font-weight: 600;
+  }
+  .dw-kpi-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--body);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .dw-kpi-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .dw-fin-kpis {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  /* ===== Loans ===== */
+  .dw-loans {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .dw-loan-tile {
+    background: var(--off-paper);
+    border: 1px solid var(--slate);
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+  .dw-loan-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .dw-loan-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--truist-primary);
+  }
+  .dw-loan-action {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .dw-loan-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px 12px;
+    font-size: 11px;
+  }
+  .dw-loan-field-label {
+    color: var(--muted);
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 1px;
+  }
+  .dw-loan-field-value {
+    font-weight: 600;
+    color: var(--body);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== Covenants ===== */
+  .dw-covenants {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .dw-cov-row {
+    display: grid;
+    grid-template-columns: 1fr 100px 100px 90px;
+    gap: 8px;
+    padding: 6px 10px;
+    background: var(--off-paper);
+    border-radius: 3px;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .dw-cov-name {
+    font-weight: 600;
+    color: var(--body);
+  }
+  .dw-cov-detail {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .dw-cov-threshold, .dw-cov-actual {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+  .dw-cov-actual { color: var(--body); }
+  .dw-cov-threshold { color: var(--muted); }
+  .dw-cov-pill {
+    text-align: center;
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .dw-cov-pill.compliant { background: var(--pass-bg); color: var(--pass); }
+  .dw-cov-pill.exception { background: var(--watch-bg); color: var(--watch); }
+  .dw-cov-pill.breached { background: var(--breach-bg); color: var(--breach); }
+  .dw-cov-pill.waived { background: var(--waived-bg); color: var(--muted); }
+
+  /* ===== Collateral + Guarantor row ===== */
+  .dw-bottom-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
+  }
+  .dw-bottom-row.no-guarantor { grid-template-columns: 1fr; }
+  .dw-bottom-tile {
+    background: var(--off-paper);
+    border: 1px solid var(--slate);
+    border-radius: 4px;
+    padding: 10px 12px;
+  }
+  .dw-collateral-row {
+    display: grid;
+    grid-template-columns: 1fr 80px 60px;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 11px;
+    border-bottom: 1px dashed var(--slate);
+    align-items: center;
+  }
+  .dw-collateral-row:last-child { border-bottom: 0; }
+  .dw-coverage-pct {
+    font-weight: 700;
+    color: var(--pass);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .dw-guarantor-name {
+    font-weight: 700;
+    color: var(--truist-primary);
+    font-size: 12.5px;
+  }
+  .dw-guarantor-title {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .dw-guarantor-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  /* ===== Footer ===== */
+  .dw-footer {
+    background: var(--truist-tint);
+    padding: 10px 20px;
+    font-size: 10.5px;
+    color: var(--muted);
+    border-top: 1px solid var(--slate);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .dw-footer-classification {
+    color: var(--truist-primary);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 9.5px;
+  }
+</style>
+
+<!-- ===== HEADER ===== -->
+<div class="dw-header">
+  <div class="dw-logo">
+    {{branding.truistLogoSvg}}
+  </div>
+  <div class="dw-borrower">
+    <h2 class="dw-borrower-name">{{borrower.name}}</h2>
+    <div class="dw-borrower-meta">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
+  </div>
+  <div class="dw-rating-pill">
+    <span class="rating-value">{{borrower.riskGrade}}</span>Risk Rating
+  </div>
+</div>
+
+<div class="dw-body">
+
+  <!-- ===== EXPOSURE ===== -->
+  <div class="dw-section">
+    <div class="dw-section-head">
+      <h3 class="dw-section-title">Facility Exposure</h3>
+      <span class="dw-section-meta">Product Package: {{exposure.packageName}}</span>
+    </div>
+    <div class="dw-kpi-strip">
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Total Commitment</div>
+        <div class="dw-kpi-value">{{exposure.totalCommitment}}</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Outstanding</div>
+        <div class="dw-kpi-value">{{exposure.outstanding}}</div>
+        <div class="dw-kpi-sub">{{exposure.utilizationPct}} utilization</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Unused</div>
+        <div class="dw-kpi-value">{{exposure.unused}}</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">New Money</div>
+        <div class="dw-kpi-value">{{exposure.newMoney}}</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Total Exposure</div>
+        <div class="dw-kpi-value">{{exposure.totalExposure}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FINANCIAL KPIs ===== -->
+  <div class="dw-section">
+    <div class="dw-section-head">
+      <h3 class="dw-section-title">Financial KPIs</h3>
+      <span class="dw-section-meta">{{financials.asOfDate}}</span>
+      <span class="dw-boom-attribution">
+        {{branding.boomLogoSvg}}
+        Powered by Boom
+      </span>
+    </div>
+    <div class="dw-fin-kpis">
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Revenue</div>
+        <div class="dw-kpi-value">{{financials.revenue}}</div>
+        <div class="dw-kpi-sub">{{financials.revenueYoYPct}} YoY</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Adj. EBITDA</div>
+        <div class="dw-kpi-value">{{financials.ebitda}}</div>
+        <div class="dw-kpi-sub">{{financials.ebitdaMarginPct}} margin</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Leverage</div>
+        <div class="dw-kpi-value">{{financials.leverage}}</div>
+        <div class="dw-kpi-sub">cov ≤ {{financials.leverageCovenant}}</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">DSC</div>
+        <div class="dw-kpi-value">{{financials.dsc}}</div>
+        <div class="dw-kpi-sub">cov ≥ {{financials.dscCovenant}}</div>
+      </div>
+      <div class="dw-kpi">
+        <div class="dw-kpi-label">Spread Status</div>
+        <div class="dw-kpi-value" style="font-size: 13px;">{{financials.boomStatus}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LOANS ===== -->
+  <div class="dw-section">
+    <div class="dw-section-head">
+      <h3 class="dw-section-title">Loans ({{loans.count}})</h3>
+    </div>
+    <div class="dw-loans">
+      {{loans.tilesHtml}}
+      <!--
+        Per-loan tile HTML pattern (substitute one block per loan):
+        <div class="dw-loan-tile">
+          <div class="dw-loan-head">
+            <div class="dw-loan-name">{{loan.name}}</div>
+            <div class="dw-loan-action">{{loan.action}}</div>
+          </div>
+          <div class="dw-loan-grid">
+            <div><div class="dw-loan-field-label">Facility</div><div class="dw-loan-field-value">{{loan.facility}}</div></div>
+            <div><div class="dw-loan-field-label">Outstanding</div><div class="dw-loan-field-value">{{loan.outstanding}}</div></div>
+            <div><div class="dw-loan-field-label">At Close</div><div class="dw-loan-field-value">{{loan.fundingAtClose}}</div></div>
+            <div><div class="dw-loan-field-label">Rate</div><div class="dw-loan-field-value">{{loan.interestRate}}</div></div>
+            <div><div class="dw-loan-field-label">Spread</div><div class="dw-loan-field-value">{{loan.spread}}</div></div>
+            <div><div class="dw-loan-field-label">Maturity</div><div class="dw-loan-field-value">{{loan.maturity}}</div></div>
+          </div>
+        </div>
+      -->
+    </div>
+  </div>
+
+  <!-- ===== COVENANTS ===== -->
+  <div class="dw-section">
+    <div class="dw-section-head">
+      <h3 class="dw-section-title">Covenant Compliance ({{covenants.count}})</h3>
+    </div>
+    <div class="dw-covenants">
+      {{covenants.rowsHtml}}
+      <!--
+        Per-covenant row HTML pattern (substitute one block per covenant):
+        <div class="dw-cov-row">
+          <div>
+            <div class="dw-cov-name">{{cov.typeName}}</div>
+            <div class="dw-cov-detail">{{cov.detail}} · {{cov.frequency}}</div>
+          </div>
+          <div class="dw-cov-threshold">cov {{cov.formattedThreshold}}</div>
+          <div class="dw-cov-actual">{{cov.formattedLatestValue}}</div>
+          <div class="dw-cov-pill {{cov.status}}">{{cov.status}}</div>
+        </div>
+      -->
+    </div>
+  </div>
+
+  <!-- ===== COLLATERAL + GUARANTOR ===== -->
+  <div class="dw-bottom-row {{bottomRow.guarantorClass}}">
+    <div class="dw-bottom-tile">
+      <div class="dw-section-head" style="margin-bottom: 6px;">
+        <h3 class="dw-section-title">Collateral Coverage</h3>
+      </div>
+      {{collateral.rowsHtml}}
+      <!--
+        Per-collateral row pattern:
+        <div class="dw-collateral-row">
+          <div>
+            <div style="font-weight: 600;">{{c.loanName}}</div>
+            <div style="font-size: 10px; color: var(--muted);">{{c.descriptionShort}}</div>
+          </div>
+          <div style="font-variant-numeric: tabular-nums;">{{c.totalSupportPledged}}</div>
+          <div class="dw-coverage-pct">{{c.coveragePct}}</div>
+        </div>
+      -->
+    </div>
+    {{guarantor.tileHtml}}
+    <!--
+      Guarantor tile (omit entirely if guarantor is null):
+      <div class="dw-bottom-tile">
+        <div class="dw-section-head" style="margin-bottom: 6px;">
+          <h3 class="dw-section-title">Guarantor</h3>
+        </div>
+        <div class="dw-guarantor-name">{{guarantor.name}}</div>
+        <div class="dw-guarantor-title">{{guarantor.title}}</div>
+        <div class="dw-guarantor-fields">
+          <div>
+            <div class="dw-loan-field-label">Ownership</div>
+            <div class="dw-loan-field-value">{{guarantor.ownershipPct}}</div>
+          </div>
+          <div>
+            <div class="dw-loan-field-label">Total Guaranty</div>
+            <div class="dw-loan-field-value">{{guarantor.totalGuaranty}}</div>
+          </div>
+        </div>
+      </div>
+    -->
+  </div>
+
+</div>
+
+<!-- ===== FOOTER ===== -->
+<div class="dw-footer">
+  <span class="dw-footer-classification">Truist — Internal — Draft, Pending Credit Committee Review</span>
+  <span>Snapshot as of {{snapshot.timestamp}}</span>
+</div>
+
+</div>

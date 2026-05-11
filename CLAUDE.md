@@ -104,23 +104,21 @@ Credit Memo/
     ├── agents/
     │   └── credit-memo.md             # system prompt
     ├── skills/
-    │   ├── commercial-credit-memo/
-    │   │   ├── SKILL.md               # methodology entry point
-    │   │   ├── references/            # progressive-disclosure refs
-    │   │   │   ├── memo-sections.md
-    │   │   │   ├── ratio-definitions.md
-    │   │   │   ├── peer-aggregation.md
-    │   │   │   └── covenant-checks.md
-    │   │   └── assets/
-    │   │       └── memo-template.html
-    │   └── boom-spreading/
+    │   ├── commercial-credit-memo/    # the full underwriting workspace (Cowork artifact)
+    │   │   ├── SKILL.md
+    │   │   ├── references/            # progressive-disclosure refs (5 files)
+    │   │   └── assets/memo-template.html
+    │   ├── deal-summary-widget/       # quick one-screen widget (inline via show_widget)
+    │   │   ├── SKILL.md
+    │   │   ├── templates/deal-summary-widget.html
+    │   │   └── assets/boom-logo.svg
+    │   └── boom-spreading/            # Boom REST API calls
     │       ├── SKILL.md
-    │       └── references/
-    │           ├── api-workflows.md
-    │           └── error-handling.md
+    │       └── references/            # api-workflows + error-handling
     └── assets/
-        ├── truist-logo.png
-        └── brand-tokens.css
+        ├── brand-tokens.css
+        ├── brand-notes.md
+        └── truist-wordmark.svg
 ```
 
 ## Plugin layout convention (canonical)

@@ -1,0 +1,216 @@
+---
+name: deal-summary-widget
+description: Render a one-screen inline visual summary of a commercial borrower's credit package — facility exposure, financial KPIs from latest Boom spread, loan tiles, covenant compliance, collateral coverage, and guarantor. Use when an RM, credit officer, or portfolio manager asks for a "deal at a glance", "quick deal summary", "credit snapshot", "deal overview widget", "show me the credit package", or similar quick-look requests for a specific commercial borrower. NOT for drafting the full credit memo — that is the commercial-credit-memo skill, which produces a live editable workspace.
+---
+
+# Deal Summary Widget
+
+Render a single-screen inline widget showing the key facts of a commercial credit deal. Output via Cowork's `show_widget` (transient, one-shot, lives inline in the chat message).
+
+## How this differs from commercial-credit-memo
+
+| | This skill (deal-summary-widget) | commercial-credit-memo |
+|---|---|---|
+| **Output** | Inline `show_widget` HTML | Live Cowork artifact (persistent, re-openable) |
+| **Persistence** | Lives in the chat message it was generated in | Persists across sessions; re-opens with fresh data |
+| **Data refresh** | Static snapshot of the moment | Re-queries on every artifact open |
+| **Purpose** | Single-screen at-a-glance reference | The actual underwriting workspace where the memo gets drafted |
+| **Trigger phrases** | "Quick look", "deal snapshot", "at a glance", "summary", "credit package overview" | "Draft the memo", "underwriting workspace", "annual review" |
+
+Mental model: **widget = boarding pass** (compact, glance at it); **memo = the flight** (where the work happens). The widget is a natural prelude — after rendering it, offer "Want me to open the full credit memo workspace next?"
+
+## When this applies
+
+User asks for:
+- "Show me a quick summary of the [borrower] deal"
+- "Deal at a glance for [borrower]"
+- "Credit snapshot for [account]"
+- "Quick look at the [borrower] package"
+- "Show me the [borrower] credit package"
+
+**Do not use for**:
+- Full credit memo drafting → `commercial-credit-memo`
+- Tabular data export → `xlsx-author` (if available)
+- Multi-deal comparisons → portfolio dashboard (separate use case)
+
+## Inputs
+
+One of:
+- Salesforce `Account.Id` (e.g., `001bb00001DLtRMAA1`)
+- Borrower name (resolve via SOSL `find` first)
+
+Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest package.
+
+## Workflow
+
+1. **Resolve the Account** if given by name (use SOSL).
+2. **Run the SOQL queries below in parallel** via the Salesforce Hosted MCP.
+3. **Parse results into the widget data shape** (see below).
+4. **Read the brand-tokens** from `../../assets/brand-tokens.css` for color values.
+5. **Read the logos** — Truist from `../../assets/truist-wordmark.svg`, Boom from `assets/boom-logo.svg` (placeholder if real one not yet supplied).
+6. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
+7. **Render via `show_widget`** — pass the substituted HTML as the widget content.
+8. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+
+## SOQL queries (run in parallel)
+
+```sql
+-- Account info
+SELECT Id, Name, Industry, NAICS_Code__c, LLC_BI__NaicsDesc__c,
+       Customer_Since_Date__c, LLC_BI__Highest_Risk_Grade__c
+FROM Account WHERE Id = :accountId
+
+-- Latest Product Package
+SELECT Id, Name, LLC_BI__Stage__c, LLC_BI__Status__c, LLC_BI__Risk_Rating__c,
+       LLC_BI__TBE__c, LLC_BI__TOE__c, LLC_BI__Outstanding__c,
+       LLC_BI__Unused__c, LLC_BI__New_Money__c, LLC_BI__TCE__c
+FROM LLC_BI__Product_Package__c
+WHERE LLC_BI__Account__c = :accountId
+ORDER BY CreatedDate DESC LIMIT 1
+
+-- Loans under the package
+SELECT Id, Name, LLC_BI__Product__c, LLC_BI__Loan_Class__c, LLC_BI__Stage__c,
+       LLC_BI__Approved_Loan_Amount__c, LLC_BI__Principal_Balance__c,
+       LLC_BI__Funding_at_Close__c, LLC_BI__InterestRate__c, LLC_BI__Spread__c,
+       LLC_BI__Term_Months__c, LLC_BI__Maturity_Date__c, LLC_BI__Risk_Grade__c
+FROM LLC_BI__Loan__c
+WHERE LLC_BI__Product_Package__c = :packageId
+ORDER BY LLC_BI__Approved_Loan_Amount__c DESC
+
+-- Covenants (via Account Covenant junction)
+SELECT LLC_BI__Covenant2__r.LLC_BI__Covenant_Type__r.Name,
+       LLC_BI__Covenant2__r.LLC_BI__Detail__c,
+       LLC_BI__Covenant2__r.LLC_BI__Covenant_Status__c,
+       LLC_BI__Covenant2__r.LLC_BI__Financial_Indicator_Value__c,
+       LLC_BI__Covenant2__r.LLC_BI__Last_Evaluation_Value__c,
+       LLC_BI__Covenant2__r.LLC_BI__Frequency__c,
+       LLC_BI__Covenant2__r.Financial_Indicator_Operator__c
+FROM LLC_BI__Account_Covenant__c
+WHERE LLC_BI__Account__c = :accountId
+
+-- Loan collateral pledges (aggregate per loan in app code)
+SELECT LLC_BI__Loan__c, LLC_BI__Loan__r.Name, LLC_BI__Loan__r.LLC_BI__Product__c,
+       LLC_BI__Amount_Pledged__c, LLC_BI__Collateral__r.LLC_BI__Collateral_Name__c
+FROM LLC_BI__Loan_Collateral2__c
+WHERE LLC_BI__Loan__r.LLC_BI__Product_Package__c = :packageId
+  AND LLC_BI__Active__c = true
+
+-- Personal guarantors (junction)
+SELECT LLC_BI__Account__r.Name, LLC_BI__Account__r.PersonEmail,
+       LLC_BI__Guarantee_Limit__c, LLC_BI__Guaranty_Amount__c,
+       LLC_BI__Contingent_Type__c, LLC_BI__Entity_Type__c
+FROM LLC_BI__Legal_Entities__c
+WHERE LLC_BI__Loan__r.LLC_BI__Product_Package__c = :packageId
+  AND LLC_BI__Borrower_Type__c = 'Guarantor'
+
+-- Latest Boom spread status
+SELECT Id, Status__c, File_Name__c, CreatedDate
+FROM Boom_File__c
+WHERE Account__c = :accountId
+ORDER BY CreatedDate DESC LIMIT 1
+
+-- Financial line items (only if Boom_File.Status__c = 'completed')
+SELECT Name, Account_Code__c, Hierarchy__c, Period_Values_Json__c,
+       Boom_Financial_Statement__r.Statement_Type__c
+FROM Boom_Line_Item__c
+WHERE Boom_Financial_Statement__r.Boom_File__c = :boomFileId
+  AND Account_Code__c IN (
+    'sales_revenue', 'cost_of_sales', 'general_and_admin_expenses',
+    'interest_expense', 'total_debt', 'depreciation_amortization'
+  )
+```
+
+Field/object names above follow the standard nCino + Boom-integration schema. Verify against the BankingGPT sandbox before relying on the exact API names; field-name mismatches are a common cause of empty widget data.
+
+## Widget data shape
+
+After parsing, assemble:
+
+```typescript
+{
+  borrower: { name, industry, naics, naicsDesc, customerSinceYear, riskGrade, stage },
+  exposure: { totalCommitment, outstanding, utilizationPct, unused, newMoney },
+  financials: {
+    asOfDate,                          // e.g., "FYE 12/31/2025"
+    revenue, revenueYoYPct,
+    ebitda, ebitdaMarginPct,
+    leverage, leverageCovenant,        // Funded Debt / EBITDA
+    dsc, dscCovenant,
+    boomStatus,                        // 'completed' | 'processing' | 'failed' | 'pending'
+  },
+  loans: [{
+    name, product, loanClass,
+    facility, outstanding, fundingAtClose,
+    interestRate, spread,
+    maturity, termMonths,
+    action,                            // derived label, e.g. "Renewal — Senior Secured RCF"
+  }],
+  covenants: [{
+    typeName, detail,
+    threshold, latestValue,
+    formattedThreshold, formattedLatestValue,
+    status,                            // 'compliant' | 'exception' | 'breached' | 'waived'
+    frequency,
+  }],
+  collateralCoverage: [{ loanName, totalSupportPledged, coveragePct, descriptionShort }],
+  guarantor: { name, title, ownershipPct, totalGuaranty, description } | null,
+  branding: { truistLogoSvg, boomLogoSvg },
+}
+```
+
+## Formatting rules
+
+- Currency: `$X.XM` or `$X.XXM` for millions; `$X,XXX,XXX` for amounts under $1M
+- Ratios: `X.XXx` (e.g., `2.64x`)
+- Percentages: `X.X%`
+- Dates: `MMM D, YYYY` (e.g., `Mar 31, 2026`)
+
+Covenant status pill colors (use the brand tokens from `../../assets/brand-tokens.css`):
+
+| Status | Background | Text |
+|---|---|---|
+| `compliant` | rgba(31, 122, 58, 0.12) | `#1F7A3A` |
+| `exception` | rgba(180, 83, 9, 0.12) | `#B45309` |
+| `breached` | rgba(168, 33, 27, 0.12) | `#A8211B` |
+| `waived` | rgba(92, 90, 96, 0.12) | `#5C5A60` |
+
+## Edge cases
+
+- **No Boom spread yet** (`status` ≠ `completed`): render the Financial KPIs section with `—` placeholders and a small "Spread pending" badge in place of the Boom attribution.
+- **Boom failed**: same as pending, but with a warning icon and the text "Spread failed — see Boom UI".
+- **No guarantor**: hide the guarantor tile; collateral tile spans full width.
+- **More than 2 loans**: wrap loan tiles 2-per-row.
+- **Covenant breached or in exception**: still render; use the appropriate pill color.
+- **Multiple Product Packages on the Account**: use the most recent unless the user specifies. If the user mentions "all packages", prompt for which one.
+- **No Account found**: error message; suggest the user check the borrower name or provide an Account Id.
+
+## Output format
+
+```
+[Short 1-2 sentence summary line]
+[show_widget call with rendered HTML]
+```
+
+Example summary line: "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+
+After rendering, offer: "Want me to open the full credit memo workspace next?"
+
+## Branding
+
+Truist branding (primary, headers, accents) uses the tokens already defined in `../../assets/brand-tokens.css`:
+- Truist Purple: `#2D1A47` (primary, header band)
+- Secondary navy: `#1B2D5B`
+- Body: `#1A1A1A`
+- Slate: `#D6D3D1`
+- Pass/Watch/Breach: `#1F7A3A` / `#B45309` / `#A8211B`
+
+The Truist wordmark logo at `../../assets/truist-wordmark.svg` is inlined into the header band (white version on dark purple — apply `fill="#FFFFFF"` to the SVG when rendering in the header context).
+
+Boom branding (for the "Powered by Boom" attribution near the Financial KPIs section):
+- Boom coral: `#D85A30` (accent)
+- Soft coral background: `#FFF4ED`
+- Boom logo: `assets/boom-logo.svg` (placeholder typographic mark until the real Boom logo is supplied)
+
+## After rendering
+
+The widget is transient — it lives in the chat message. After the user reviews it, the natural next step is the full credit memo workspace via the `commercial-credit-memo` skill. Offer this proactively as a one-line follow-up.

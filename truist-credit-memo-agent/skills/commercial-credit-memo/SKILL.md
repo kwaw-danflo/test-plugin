@@ -24,6 +24,8 @@ How to structure, populate, and render a Truist commercial credit memo. Deep mec
 
 Not in scope: capital markets memos, syndicated loan offering memos, leveraged finance IC memos, or CRE underwriting (cap-rate-driven, separate framework).
 
+**Related**: the `deal-summary-widget` skill is the lightweight precursor — it renders an inline one-screen widget summarizing the same borrower. Use the widget when the user wants a "quick look"; use this skill when they want the full underwriting workspace.
+
 ## Workflow
 
 1. Load `memo-sections.md` for the section spec
