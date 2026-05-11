@@ -1,6 +1,5 @@
 {
   "name": "truist-credit-memo-agent",
-  "version": "0.1.0",
   "description": "Truist Commercial Credit Memo Agent — drafts SR 11-7 compliant credit memos for C&I borrowers by orchestrating Salesforce/nCino loan data, Boom-spread financials, EDGAR peer benchmarking, and Truist underwriting standards. Use when an RM or credit officer needs a draft memo for a commercial borrower.",
   "author": {
     "name": "Noland Smith",
