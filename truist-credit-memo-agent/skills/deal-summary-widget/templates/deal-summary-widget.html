@@ -40,57 +40,43 @@
   .deal-widget * { box-sizing: border-box; }
 
   /* ===== Header band =====
-     Light-tint background with dark Truist Purple text. This avoids fighting
-     Cowork's show_widget sandbox over text color overrides — dark text on a
-     light background just works regardless of theme injection. */
+     Dark Truist Purple band with white text. To bypass Cowork's show_widget
+     sandbox overriding CSS `color` properties, the borrower name and meta
+     are rendered inside an inline SVG using `fill` attributes — `fill` on
+     SVG elements isn't affected by host-page CSS color rules. */
   .dw-header {
-    background: var(--truist-tint);
-    border-bottom: 2px solid var(--truist-primary);
+    background: #2D1A47;
     padding: 14px 20px;
     display: flex;
     align-items: center;
     gap: 16px;
   }
   .dw-logo {
-    height: 28px;
+    height: 32px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
   }
-  .dw-logo svg { height: 28px; width: auto; }
+  .dw-logo svg { height: 32px; width: 32px; display: block; }
   .dw-borrower {
     flex: 1;
     min-width: 0;
+    height: 44px;
   }
-  .dw-borrower-name {
-    font-size: 17px;
-    font-weight: 700;
-    margin: 0;
-    letter-spacing: 0.01em;
-    color: var(--truist-primary);
-  }
-  .dw-borrower-meta {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-top: 2px;
-  }
+  .dw-borrower svg { display: block; width: 100%; height: 100%; }
   .dw-rating-pill {
-    background: var(--truist-primary);
-    color: #FFFFFF;
-    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    padding: 0;
     border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     flex-shrink: 0;
+    height: 36px;
+    width: 130px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .dw-rating-pill .rating-value {
-    font-size: 16px;
-    font-weight: 700;
-    margin-right: 6px;
-    color: #FFFFFF;
-  }
+  .dw-rating-pill svg { display: block; }
 
   /* ===== Body grid ===== */
   .dw-body {
@@ -132,13 +118,13 @@
     gap: 6px;
     background: var(--boom-bg);
     border-radius: 3px;
-    padding: 3px 8px;
+    padding: 4px 10px;
     font-size: 10px;
     font-weight: 600;
     color: var(--muted);
     letter-spacing: 0.02em;
   }
-  .dw-boom-attribution svg { height: 13px; width: auto; }
+  .dw-boom-attribution svg { height: 14px; width: auto; display: block; }
 
   /* ===== KPI strips ===== */
   .dw-kpi-strip {
@@ -411,18 +397,41 @@
 </style>
 
 <!-- ===== HEADER =====
-     Light tint background, primary-purple text. Inline `style` belt-and-suspenders
-     on the text elements in case sandbox CSS still tries to override. -->
+     Dark purple band, white text rendered as SVG <text> (fill attribute is
+     bulletproof against Cowork's CSS color overrides). Truist mark is an
+     inline SVG square-frame with interlocking T shapes in white. -->
 <div class="dw-header">
   <div class="dw-logo">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Truist"><title>Truist</title><style>.tk-mono{fill:#2D1A47}.tk-word{fill:#2D1A47;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:700;font-size:36px;letter-spacing:0.5px}</style><g class="tk-mono" transform="translate(2, 6)"><rect x="0" y="0" width="22" height="6" rx="0.5"/><rect x="8" y="0" width="6" height="48" rx="0.5"/><rect x="18" y="44" width="22" height="6" rx="0.5"/><rect x="26" y="2" width="6" height="48" rx="0.5"/></g><text x="56" y="44" class="tk-word">Truist</text></svg>
+    <!-- Truist square mark: purple rounded square, two interlocking T shapes
+         in white. Approximation of the official Truist mark; swap with
+         official asset when available. -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Truist">
+      <title>Truist</title>
+      <rect x="0" y="0" width="100" height="100" rx="14" fill="#FFFFFF"/>
+      <rect x="6" y="6" width="88" height="88" rx="10" fill="none" stroke="#2D1A47" stroke-width="10"/>
+      <!-- Top-left T: top horizontal bar + vertical stem -->
+      <rect x="24" y="24" width="36" height="11" fill="#2D1A47"/>
+      <rect x="39" y="24" width="11" height="52" fill="#2D1A47"/>
+      <!-- Bottom-right T: bottom horizontal bar + vertical stem (offset right) -->
+      <rect x="40" y="65" width="36" height="11" fill="#2D1A47"/>
+      <rect x="50" y="24" width="11" height="52" fill="#2D1A47"/>
+    </svg>
   </div>
   <div class="dw-borrower">
-    <h2 class="dw-borrower-name" style="color:#2D1A47;">{{borrower.name}}</h2>
-    <div class="dw-borrower-meta" style="color:#5C5A60;">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
+    <!-- Borrower name + meta rendered as SVG text. `fill` on SVG text is not
+         affected by host-page CSS `color` rules, which is how we guarantee
+         white text on the purple band regardless of Cowork's theme injection. -->
+    <svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet" viewBox="0 0 700 44">
+      <text x="0" y="20" fill="#FFFFFF" font-family="DM Sans, Inter, -apple-system, system-ui, sans-serif" font-size="17" font-weight="700" letter-spacing="0.2">{{borrower.name}}</text>
+      <text x="0" y="40" fill="#FFFFFF" fill-opacity="0.85" font-family="DM Sans, Inter, -apple-system, system-ui, sans-serif" font-size="11.5">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</text>
+    </svg>
   </div>
-  <div class="dw-rating-pill" style="background:#2D1A47;color:#FFFFFF;">
-    <span class="rating-value" style="color:#FFFFFF;">{{borrower.riskGrade}}</span>Risk Rating
+  <div class="dw-rating-pill">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 36" width="130" height="36">
+      <text x="14" y="24" fill="#FFFFFF" font-family="DM Sans, Inter, system-ui, sans-serif" font-size="18" font-weight="700">{{borrower.riskGrade}}</text>
+      <text x="38" y="22" fill="#FFFFFF" font-family="DM Sans, Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.5">RISK</text>
+      <text x="38" y="32" fill="#FFFFFF" font-family="DM Sans, Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.5">RATING</text>
+    </svg>
   </div>
 </div>
 

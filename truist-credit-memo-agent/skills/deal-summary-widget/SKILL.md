@@ -55,7 +55,7 @@ Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest 
 
 **Do not read** `../../assets/brand-tokens.css`, `../../assets/truist-wordmark.svg`, or `assets/boom-logo.svg`. Those exist for the larger `commercial-credit-memo` skill and as standalone references — the widget template has all that content already inlined. Reading them adds latency for zero gain.
 
-## Financial KPIs section head — keep it clean
+## Financial KPIs section head — keep it clean (CRITICAL)
 
 The Financial KPIs section head contains exactly THREE elements in this order:
 
@@ -63,9 +63,13 @@ The Financial KPIs section head contains exactly THREE elements in this order:
 2. `<span class="dw-section-meta">{{financials.asOfDate}}</span>` — the as-of date (e.g., "FYE 12/31/2025")
 3. `<span class="dw-boom-attribution">Powered by [Boom logo]</span>` — Boom attribution chip
 
-**Do NOT insert any additional pills, badges, or status indicators** (like "SPREAD COMPLETE", "SPREAD PENDING", colored status chips) into the section head. The spread status is communicated via the last KPI cell (`Spread Status`) in the row below — that's the only place it appears.
+**ABSOLUTE RULE — DO NOT INSERT STATUS BADGES IN THIS SECTION HEAD.** No "SPREAD COMPLETE", no "SPREAD PENDING", no "SPREAD PROCESSING", no green pills, no amber pills, no red pills, no status chips of any kind. The user has flagged this multiple times — every time you add a status pill here, it clutters the Boom attribution and takes attention away from the "Powered by Boom" branding. Stop doing it.
 
-Reason: the section head should read cleanly as `Financial KPIs · 12/31/2025 · Powered by [Boom]`. Adding status pills next to the Boom attribution clutters the chip and confuses the visual hierarchy.
+If you have spread status information to convey, it goes in **exactly one place**: the "Spread Status" value within the KPI cell at the bottom row of this section (the fifth KPI cell). Nowhere else.
+
+Reason: the section head should read cleanly as `Financial KPIs · 12/31/2025 · Powered by [Boom]`. Three elements. No more. The Boom attribution chip is the visual anchor for partner integration credit — it needs visual breathing room, not a competing status pill.
+
+If you have ever added a "SPREAD COMPLETE" or similar badge to the section head in a prior render: **don't do it again.** Render exactly the three elements listed above. Period.
 
 ## Source cards are MANDATORY
 
