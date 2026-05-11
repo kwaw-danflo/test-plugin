@@ -139,9 +139,11 @@ Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email
 
 ### D. Save the memo to nCino DocMan
 
-Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," or similar after a memo has been drafted.
+Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," "save to the deal," or similar after a memo has been drafted.
 
-**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to the Salesforce record — it does NOT register the file as a DocMan placeholder version, which is what the credit committee workflow expects. The proper flow is a three-step sequence:
+**Save the memo to the Credit Memo placeholder on the Product Package** (`LLC_BI__Product_Package__c`) — NOT to an individual loan record, NOT to the Account, NOT as a free-floating Salesforce File. The Product Package is the deal-level container that the credit committee reviews; the Credit Memo placeholder lives there because the memo describes the whole deal (all loans under the package), not any single loan. This is non-negotiable — if you can't find or create the placeholder on the Product Package, surface the failure rather than fall back to a different context.
+
+**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to a Salesforce record — it does NOT register the file as a DocMan placeholder version, which is what the credit committee workflow expects. The proper flow is a three-step sequence:
 
 Approach:
 
@@ -158,7 +160,9 @@ Form fields:
 
 Capture the returned `ContentVersion.Id` (looks like `068...`).
 
-**Step 2 — Find the existing Credit Memo placeholder** on the Product Package (or Loan, depending on Truist's DocMan structure)
+**Step 2 — Find the existing Credit Memo placeholder ON THE PRODUCT PACKAGE**
+
+The `contextIds` MUST be the Product Package's Salesforce Id (`LLC_BI__Product_Package__c`). Don't use the Loan Id or the Account Id here.
 
 ```
 POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/search
@@ -176,9 +180,13 @@ Body:
 
 In the response, locate the placeholder whose `Name` matches "Credit Memo" (or whose category Doc Type maps to credit memo). Capture its `Id` (looks like `a08...`).
 
+If the response returns multiple Credit Memo-related placeholders (e.g., "Credit Memo - Initial Underwriting" and "Credit Memo - Annual Review"), pick the one that matches the current memo type from the intake form. If still ambiguous, ask the user to disambiguate before associating.
+
 If no Credit Memo placeholder exists yet, fall through to Step 2b.
 
-**Step 2b — (Fallback) Create the placeholder + associate in one call**
+**Step 2b — (Fallback) Create the placeholder ON THE PRODUCT PACKAGE + associate in one call**
+
+If Step 2 returned no Credit Memo placeholder, create one. The `contextIdentity` MUST be the Product Package Id — this is what binds the placeholder to the right DocMan view.
 
 ```
 POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/create
@@ -190,7 +198,7 @@ Body:
   "placeholders": [{
     "attributes": {
       "Name": "Credit Memo",
-      "category": "<LLC_BI__DocType__c Id for 'Credit Memo'>",
+      "category": "<LLC_BI__DocType__c Id for 'Credit Memo' on Product Package>",
       "contextIdentity": "<LLC_BI__Product_Package__c Id>"
     },
     "document": {
@@ -202,13 +210,15 @@ Body:
 }
 ```
 
-To find the Doc Type ID for "Credit Memo", query `LLC_BI__DocType__c` filtered by `LLC_BI__lookupKey__c` or by `Name`:
+To find the right Doc Type ID for "Credit Memo" on Product Package, query `LLC_BI__DocType__c` filtered to the Product Package context:
 ```
 SELECT Id, Name FROM LLC_BI__DocType__c
 WHERE LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'
   AND Name LIKE '%Credit Memo%'
 LIMIT 5
 ```
+
+The `LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'` filter is critical — it restricts to Doc Types defined for the Product Package DocMan, not the Loan or Account DocMan. Without this filter you may get back the wrong Doc Type ID (the Truist sandbox probably has Credit Memo doc types at multiple levels).
 
 If Step 2b succeeds, skip to Step 4 — the PDF is already associated.
 
@@ -237,9 +247,10 @@ Body:
 **Step 4 — Confirm completion**
 
 Return to the user:
-- A Salesforce Lightning URL to the placeholder (or the Product Package's DocMan view)
-- The memo filename and timestamp
-- A one-sentence summary: e.g., "Saved `AtlasIndustrial_CreditMemo_2026-05-10.pdf` to the 'Credit Memo' placeholder on the Atlas Industrial Supply Product Package."
+- A Salesforce Lightning URL to the **Product Package's DocMan view** (where the Credit Memo placeholder lives). URL pattern: `https://{instance}.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/related/LLC_BI__DocManager__r/view` (or the simpler `/lightning/r/LLC_BI__Product_Package__c/{packageId}/view` and the user navigates to DocMan).
+- The memo filename, version number (if known), and timestamp
+- A one-sentence summary that explicitly names the Product Package and the placeholder:
+  > "Saved `AtlasIndustrial_CreditMemo_2026-05-10.pdf` as a new version of the 'Credit Memo' placeholder on Product Package *Atlas Industrial Supply — 2026 C&I Credit Refresh*."
 
 **Important nCino API notes**:
 - All three nCino endpoints are at `/services/apexrest/NDOC/api/v1/document-management/placeholders/{action}` — they're Apex REST services, not standard Salesforce sObject endpoints
