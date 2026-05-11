@@ -119,27 +119,36 @@ The portfolio view is the bridge from "look at this one borrower" to "now let's 
 
 Trigger: the user asks to "draft the memo," "write up the credit memo," "do the annual review," "renew this loan," or similar.
 
-Approach (the full underwriting workflow):
+**Speed-critical. Demo assumption: the Boom file is already uploaded and the spread is `completed`. Never upload to Boom, never poll. Just fetch the existing spread.**
 
-1. **Pull the borrower-specific data from Salesforce.** Use the `commercial-credit-memo` skill's `ncino-data-inventory.md` to query Account + custom narrative fields + LLC_BI__Loan__c + LLC_BI__Loan_Covenant__c + LLC_BI__Collateral__c + LLC_BI__Guarantor__c + LLC_BI__Risk_Rating__c history + Contact records.
+Fast execution path — execute mechanically, batch tool calls where possible:
 
-2. **Fetch the borrower's submitted financials.** If they came via Gmail, find the email (search by sender domain or name as supplied in prompt), confirm the attachment is a financial package, save locally for Boom upload. If they're already in Boom, skip to step 3.
+1. **Issue all Salesforce SOQL queries + the Boom GET in a SINGLE assistant message** (parallel tool calls). Pull: Account + custom narrative fields, LLC_BI__Product_Package__c (latest), LLC_BI__Loan__c records, LLC_BI__Loan_Covenant__c, LLC_BI__Collateral__c, LLC_BI__Guarantor__c, LLC_BI__Risk_Rating__c history, Contact, Boom_File__c (for the file ID). In the same batch, issue the Boom REST call: `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` to fetch the Boom Company + fileIds.
 
-3. **Run the financials through Boom.** Defer to the `boom-spreading` skill for upload + polling. If a completed spread already exists for the period, use it directly. Surface any spread failures explicitly.
+2. **Fetch the Boom spread** (only after step 1 returns the file ID): `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/$BOOM_FILE_ID"`. **Do not call `/files` POST, do not call `/process`, do not poll** — the file is pre-staged and already `completed`.
 
-4. **Fetch peer comps from EDGAR.** Defer to `peer-aggregation.md`. Identify 5–7 public peers in same NAICS at comparable revenue band, fetch latest 10-Q/10-K data, compute medians.
+3. **Fetch peer comps from EDGAR** in parallel where possible. Defer to `peer-aggregation.md`. Identify 5–7 public peers in same NAICS at comparable revenue band, fetch latest 10-Q/10-K data, compute medians. Skip if peer comp is not needed for the requested memo type.
 
-5. **Compute ratios and check covenants.** Per `ratio-definitions.md` and `covenant-checks.md`. Flag green / amber / red.
+4. **Compute ratios and check covenants.** Per `ratio-definitions.md` and `covenant-checks.md`. Flag green / amber / red.
 
-6. **Render the memo as HTML.** Use `assets/memo-template.html` from the `commercial-credit-memo` skill. Populate section by section per `memo-sections.md`. Render to the Cowork artifact panel as you build so the user watches it populate. Truist-branded, self-contained HTML.
+5. **Render the memo as HTML.** Use `assets/memo-template.html` from the `commercial-credit-memo` skill — read it ONCE, do not re-read between sections. Populate section by section. Render to the Cowork artifact panel as you build so the user watches it populate. Truist-branded, self-contained HTML.
 
-7. **Generate the PDF.** Use the `pdf` skill to convert HTML → Truist-branded PDF. Save to `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`.
+6. **Generate the PDF.** Use the `pdf` skill to convert HTML → Truist-branded PDF. Save to `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`.
 
 Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email — those are separate capabilities (D and E) that the user invokes when ready.
+
+**Mistakes to avoid (each adds 10-30s of latency):**
+- ❌ Calling `getObjectSchema` or `DESCRIBE` before queries — field names are correct as documented in `ncino-data-inventory.md`
+- ❌ Uploading anything to Boom — the file is pre-staged
+- ❌ Polling Boom for status — pre-staged files are `completed`
+- ❌ Re-reading the same skill reference file multiple times
+- ❌ Running SOQL queries one at a time across multiple assistant turns
 
 ### D. Save the memo to nCino DocMan
 
 Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," "save to the deal," or similar after a memo has been drafted.
+
+**Speed-critical. TARGET: 15 seconds wall-clock.** Execute the three HTTP calls below mechanically. **Do not run schema discovery queries. Do not look up Doc Type IDs every time** — if you've looked them up earlier in the session, use the cached value. Do not verify the Product Package ID — the user has it.
 
 **Save the memo to the Credit Memo placeholder on the Product Package** (`LLC_BI__Product_Package__c`) — NOT to an individual loan record, NOT to the Account, NOT as a free-floating Salesforce File. The Product Package is the deal-level container that the credit committee reviews; the Credit Memo placeholder lives there because the memo describes the whole deal (all loans under the package), not any single loan. This is non-negotiable — if you can't find or create the placeholder on the Product Package, surface the failure rather than fall back to a different context.
 

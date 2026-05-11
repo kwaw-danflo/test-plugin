@@ -41,19 +41,68 @@ One of:
 
 Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest package.
 
-## Workflow
+## Fast execution path — TARGET: render in under 30 seconds
 
-**Performance critical**: this skill should render in under 10 seconds. The template at `templates/deal-summary-widget.html` is **fully self-contained** — CSS, Truist logo SVG, and Boom logo SVG are all inlined directly. You only need to read ONE file (the template) and run the SOQL queries.
+**This is a speed-critical skill. Execute the steps below mechanically. Do not deliberate between steps. Do not read other skill references. Do not verify Salesforce schema before running queries — the field names below are correct. Do not run exploratory queries.**
 
-1. **Resolve the Account** if given by name (use SOSL).
-2. **Run ALL the SOQL queries below in a single parallel batch** via the Salesforce Hosted MCP. Do not run them sequentially — that adds 5-10s of unnecessary latency.
-3. **Parse results into the widget data shape** (see below).
-4. **Construct the Salesforce record URLs** for the Account and the Product Package (REQUIRED — see "Source cards are mandatory" below). Pattern: `https://{instance}.lightning.force.com/lightning/r/{ObjectName}/{recordId}/view`. If you don't know the instance from MCP context, use the borrower's My Domain from the Salesforce session, or fall back to a relative path `/lightning/r/{ObjectName}/{recordId}/view` — but never omit the URL entirely.
-5. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
-6. **Render via `show_widget`** — pass the substituted HTML as the widget content.
-7. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+### Step 1 — Resolve the Account (skip if Account Id was given)
 
-**Do not read** `../../assets/brand-tokens.css`, `../../assets/truist-wordmark.svg`, or `assets/boom-logo.svg`. Those exist for the larger `commercial-credit-memo` skill and as standalone references — the widget template has all that content already inlined. Reading them adds latency for zero gain.
+If the user gave a name, run ONE SOSL find: `FIND {borrowerName} IN NAME FIELDS RETURNING Account(Id, Name) LIMIT 1`. Skip if Account Id was provided.
+
+### Step 2 — Issue ALL of these tool calls in a SINGLE message (parallel execution)
+
+Anthropic's tool-use protocol executes multiple `tool_use` blocks in a single assistant message in parallel. Pack everything below into one message — DO NOT send them as separate assistant turns:
+
+- **SOQL #1**: Account info query (from "SOQL queries" section below)
+- **SOQL #2**: Latest Product Package query
+- **SOQL #3**: Loans query (substitute packageId once known — actually, defer this to step 3 below if you don't have the packageId yet; otherwise batch it here using a nested or subquery form)
+- **SOQL #4**: Covenants query
+- **SOQL #5**: Collateral query
+- **SOQL #6**: Guarantor query
+- **SOQL #7**: Boom_File__c shadow record (to get the Boom file Id)
+- **Bash**: `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` — fetches the Boom Company; gives you fileIds array as a side-channel to step 7's SOQL
+
+If the Loans query depends on the packageId from the Product Package query, you have two options:
+- **Preferred**: Use a single nested-relationship SOQL that pulls Product Package + child Loans in one query: `SELECT Id, Name, ..., (SELECT Id, Name, ... FROM Loans__r ORDER BY LLC_BI__Approved_Loan_Amount__c DESC) FROM LLC_BI__Product_Package__c WHERE LLC_BI__Account__c = :accountId ORDER BY CreatedDate DESC LIMIT 1`
+- **Acceptable**: Issue the Product Package query in the first batch, then issue the Loans query in a second batch (still parallel with steps 3-4). Adds one round-trip but acceptable.
+
+### Step 3 — Fetch Boom spread (if status is `completed`)
+
+The demo always has the Boom file already uploaded and spread — **never call /files for upload, never call /process, never poll**. Just fetch:
+
+```
+curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/<BOOM_FILE_ID>"
+```
+
+Use the file ID from either the `Boom_File__c` shadow record (Step 2 SOQL #7) or the Boom Company's `fileIds[0]` (Step 2 Bash call). Both should agree.
+
+If `status` is anything other than `completed`, render the widget with `—` placeholders in the Financial KPIs cells and put the actual status (`pending` / `processing` / `failed`) in the "Spread Status" KPI cell.
+
+### Step 4 — Read the template ONCE
+
+```
+Read('truist-credit-memo-agent/skills/deal-summary-widget/templates/deal-summary-widget.html')
+```
+
+Only this file. **Do not read** brand-tokens.css, truist-wordmark.svg, boom-logo.svg, or any reference file. The template is fully self-contained.
+
+### Step 5 — Substitute and render in ONE pass
+
+Substitute every `{{placeholder}}` with the values you parsed in steps 2 and 3. Construct the Salesforce URLs inline using `https://{instance}.lightning.force.com/lightning/r/{ObjectName}/{Id}/view`. Render via `show_widget` in a single call.
+
+### Step 6 — One-sentence summary
+
+Return a 1-2 sentence summary line ABOVE the widget. Example: `Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review.`
+
+### Mistakes to NOT make (each adds seconds of latency for zero gain)
+
+- ❌ Querying schema first (`DESCRIBE` / `getObjectSchema`) — field names below are correct, run queries directly
+- ❌ Running SOQL queries one at a time across multiple assistant turns
+- ❌ Reading `brand-tokens.css`, the standalone SVG files, or skill references
+- ❌ Uploading to Boom — the file is pre-staged
+- ❌ Polling Boom for spread completion — pre-staged files are already `completed`
+- ❌ Looking up `LLC_BI__DocType__c` records — not needed for the widget (it's only used in Capability D — DocMan save)
+- ❌ Re-reading this SKILL.md mid-execution — load once, execute
 
 ## Financial KPIs section head — keep it clean (CRITICAL)
 

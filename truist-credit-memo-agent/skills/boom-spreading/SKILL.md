@@ -16,11 +16,17 @@ Deep mechanics live in references — load only what you need:
 
 ## When this skill applies
 
-- Upload a borrower's newly-received financial statements (PDF or Excel) for spreading
-- Look up an existing spread for a borrower whose financials Boom already processed
-- Fetch the structured IS / BS / CF / equity from a completed file
+- **PRIMARY USE CASE (demo flow)**: look up an existing, already-completed spread for a borrower and fetch the structured IS / BS / CF / equity. The Boom file is **pre-staged** before any demo — never upload, never poll.
 - **Visualize spread data in the Cowork artifact panel for exploratory analysis** — see "Visualization" section below
-- Re-process a file that previously failed
+- Upload + processing flows are documented for completeness but should NOT be used during the demo (the file is already there)
+
+**Fast path for the demo**:
+
+1. `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` → returns Company object including `fileIds` array. Pick the latest file ID.
+2. `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/$FILE_ID"` → returns File object including `financialStatements[]` with line items.
+3. Done. Parse line items by `accountCode`. Total elapsed time: 1-2 seconds.
+
+**Do NOT run for the demo**: `POST /files` (upload), `POST /files/{id}/process` (trigger), `GET /files/{id}` repeatedly (polling). Those are documented in `references/api-workflows.md` for completeness, but during the demo the file is pre-staged with `status: completed`.
 
 ## Authentication
 
