@@ -166,43 +166,65 @@
     </td>
   </tr>
 
-  <!-- "View interactive summary" CTA (optional — render only if a published-artifact URL is available)
-       This slot links to a published Claude artifact (the deal-summary widget). The user
-       publishes manually via Cowork's artifact-panel "Publish" button, then pastes the URL,
-       OR a future Cowork publish tool mints the URL programmatically. -->
+  <!-- "Open interactive artifacts" CTA — TWO buttons (deal summary widget + full credit memo)
+       Both link to published Claude artifacts. The user publishes each manually via Cowork's
+       artifact-panel "Publish" button, then pastes the URLs. When Cowork ships a programmatic
+       publish tool, the agent mints both URLs inline. -->
   <tr>
-    <td style="padding:18px 24px 0 24px;">
-      {{coworkOpenLinkHtml}}
+    <td style="padding:20px 24px 0 24px;">
+      {{interactiveArtifactsHtml}}
       <!--
-        When a published-artifact URL is available, substitute:
+        When BOTH published-artifact URLs are available, substitute the block below.
+        It renders as two side-by-side buttons. On mobile clients the table collapses to stack.
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
-            <td style="background-color:#2D1A47;border-radius:4px;padding:0;">
-              <a href="{{coworkOpenUrl}}"
-                 style="display:block;padding:12px 16px;font-family:Arial,sans-serif;font-size:13px;font-weight:700;color:#FFFFFF;text-decoration:none;text-align:center;letter-spacing:0.02em;">
-                View the interactive deal summary →
-              </a>
+            <td style="padding-bottom:8px;">
+              <p style="margin:0;font-family:Arial,sans-serif;font-size:11px;color:#5C5A60;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;">
+                Interactive artifacts
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td width="49%" style="background-color:#2D1A47;border-radius:4px;padding:0;">
+                    <a href="{{dealSummaryArtifactUrl}}"
+                       style="display:block;padding:12px 14px;font-family:Arial,sans-serif;font-size:12.5px;font-weight:700;color:#FFFFFF;text-decoration:none;text-align:center;letter-spacing:0.02em;">
+                      Deal summary →
+                    </a>
+                  </td>
+                  <td width="2%"></td>
+                  <td width="49%" style="background-color:#2D1A47;border-radius:4px;padding:0;">
+                    <a href="{{creditMemoArtifactUrl}}"
+                       style="display:block;padding:12px 14px;font-family:Arial,sans-serif;font-size:12.5px;font-weight:700;color:#FFFFFF;text-decoration:none;text-align:center;letter-spacing:0.02em;">
+                      Full credit memo →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding-top:6px;">
+              <p style="margin:0;font-family:Arial,sans-serif;font-size:11px;color:#5C5A60;line-height:1.45;">
+                Click either button to open the interactive Truist-branded version in your browser. Full credit memo is editable in Cowork if you have access.
+              </p>
             </td>
           </tr>
         </table>
-        <p style="margin:6px 0 0 0;font-family:Arial,sans-serif;font-size:11px;color:#5C5A60;text-align:center;">
-          Click above to open the interactive Truist-branded summary in your browser.
-        </p>
 
-        When NO published URL is available yet, render the placeholder block below so the user
-        knows to paste a URL after publishing:
+        When the URLs are NOT yet available, render the placeholder block instead so the user
+        knows to paste them after publishing:
 
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px dashed #D6D3D1;border-radius:4px;">
           <tr>
             <td style="padding:10px 14px;font-family:Arial,sans-serif;font-size:11px;color:#5C5A60;font-style:italic;line-height:1.45;">
-              <strong style="color:#2D1A47;font-style:normal;">Action: paste interactive summary URL.</strong>
-              In Cowork, click "Publish" on the deal-summary widget in the artifact panel, copy the public link, and replace this block with the URL.
+              <strong style="color:#2D1A47;font-style:normal;">Action: paste artifact URLs.</strong> In Cowork, click "Publish" on (a) the deal-summary widget and (b) the full credit memo artifact in the artifact panel. Copy each public URL and replace the placeholder buttons in this email.
             </td>
           </tr>
         </table>
-
-        If neither is desired, leave the slot empty entirely.
       -->
     </td>
   </tr>
