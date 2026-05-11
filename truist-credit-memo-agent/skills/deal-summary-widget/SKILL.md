@@ -48,11 +48,38 @@ Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest 
 1. **Resolve the Account** if given by name (use SOSL).
 2. **Run ALL the SOQL queries below in a single parallel batch** via the Salesforce Hosted MCP. Do not run them sequentially — that adds 5-10s of unnecessary latency.
 3. **Parse results into the widget data shape** (see below).
-4. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
-5. **Render via `show_widget`** — pass the substituted HTML as the widget content.
-6. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
+4. **Construct the Salesforce record URLs** for the Account and the Product Package (REQUIRED — see "Source cards are mandatory" below). Pattern: `https://{instance}.lightning.force.com/lightning/r/{ObjectName}/{recordId}/view`. If you don't know the instance from MCP context, use the borrower's My Domain from the Salesforce session, or fall back to a relative path `/lightning/r/{ObjectName}/{recordId}/view` — but never omit the URL entirely.
+5. **Read the widget template** from `templates/deal-summary-widget.html` and substitute the `{{variable}}` placeholders with parsed values.
+6. **Render via `show_widget`** — pass the substituted HTML as the widget content.
+7. **Return a 1-2 sentence text summary above the widget**, e.g., "Atlas Industrial Supply — $120MM total commitment, 4/9 risk rating, all six covenants compliant. Currently in annual review."
 
 **Do not read** `../../assets/brand-tokens.css`, `../../assets/truist-wordmark.svg`, or `assets/boom-logo.svg`. Those exist for the larger `commercial-credit-memo` skill and as standalone references — the widget template has all that content already inlined. Reading them adds latency for zero gain.
+
+## Source cards are MANDATORY
+
+The widget includes a "Sources" section at the bottom with two compact cards (Account + Product Package). **These are always rendered — never omit them.** The user has explicitly stated this requirement: "it should always show the Reference links."
+
+Required placeholders the agent MUST populate every render:
+
+- `{{borrower.salesforceUrl}}` — full or relative URL to the Account record (e.g., `https://bankinggpt.lightning.force.com/lightning/r/Account/001bb00001DLtRMAA1/view`)
+- `{{borrower.name}}`, `{{borrower.industry}}`, `{{borrower.naics}}`, `{{borrower.customerSinceYear}}` — used in the Account card body
+- `{{exposure.salesforceUrl}}` — full or relative URL to the Product Package record (e.g., `https://bankinggpt.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/a0Xbb00000WXYZ/view`)
+- `{{exposure.packageName}}`, `{{exposure.stage}}`, `{{exposure.totalCommitment}}` — used in the Product Package card body
+- `{{loans.count}}` — total loan count, shown in the Product Package card meta line
+- `{{loans.compactListHtml}}` — concatenated loan lines, one per loan, in the Product Package card
+
+The compact loan list inside the Product Package card uses this per-loan pattern:
+
+```html
+<div class="dw-source-loan-line">
+  <span class="ln">Working Capital Line</span>
+  <span class="amt">$7.5M</span>
+</div>
+```
+
+Use the loan's brief name (drop the borrower prefix if redundant) and the facility size. One line per loan. Concatenate them as a single HTML string into `{{loans.compactListHtml}}`.
+
+If any source data is genuinely missing (e.g., the agent couldn't construct a Salesforce URL), populate the card with the available data and leave the URL as `#` (a no-op anchor) so the card still renders. **Never skip the entire Sources section.**
 
 ## SOQL queries (run in parallel)
 

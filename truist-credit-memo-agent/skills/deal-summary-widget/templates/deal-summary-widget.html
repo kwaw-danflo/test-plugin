@@ -414,17 +414,20 @@
   }
 </style>
 
-<!-- ===== HEADER ===== -->
-<div class="dw-header">
+<!-- ===== HEADER =====
+     Inline `style` attributes on the header text elements are intentional —
+     inline styles win over external/embedded CSS in specificity, so they
+     survive any sandboxing or theming Cowork's show_widget might apply. -->
+<div class="dw-header" style="background:#2D1A47;color:#FFFFFF;">
   <div class="dw-logo">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Truist"><title>Truist</title><style>.tk-mono{fill:#FFFFFF}.tk-word{fill:#FFFFFF;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:700;font-size:36px;letter-spacing:0.5px}</style><g class="tk-mono" transform="translate(2, 6)"><rect x="0" y="0" width="22" height="6" rx="0.5"/><rect x="8" y="0" width="6" height="48" rx="0.5"/><rect x="18" y="44" width="22" height="6" rx="0.5"/><rect x="26" y="2" width="6" height="48" rx="0.5"/></g><text x="56" y="44" class="tk-word">Truist</text></svg>
   </div>
   <div class="dw-borrower">
-    <h2 class="dw-borrower-name">{{borrower.name}}</h2>
-    <div class="dw-borrower-meta">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
+    <h2 class="dw-borrower-name" style="color:#FFFFFF;">{{borrower.name}}</h2>
+    <div class="dw-borrower-meta" style="color:rgba(255,255,255,0.88);">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
   </div>
-  <div class="dw-rating-pill">
-    <span class="rating-value">{{borrower.riskGrade}}</span>Risk Rating
+  <div class="dw-rating-pill" style="color:#FFFFFF;background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.35);">
+    <span class="rating-value" style="color:#FFFFFF;">{{borrower.riskGrade}}</span>Risk Rating
   </div>
 </div>
 
