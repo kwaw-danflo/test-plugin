@@ -40,19 +40,17 @@
   .deal-widget * { box-sizing: border-box; }
 
   /* ===== Header band =====
-     Force white text everywhere — Cowork's adaptive theming can otherwise
-     make `--paper` resolve to a dark value, which kills contrast on the
-     primary-purple band. Hardcode #FFFFFF + !important to win against any
-     host-page CSS injection. */
+     Light-tint background with dark Truist Purple text. This avoids fighting
+     Cowork's show_widget sandbox over text color overrides — dark text on a
+     light background just works regardless of theme injection. */
   .dw-header {
-    background: var(--truist-primary);
-    color: #FFFFFF !important;
+    background: var(--truist-tint);
+    border-bottom: 2px solid var(--truist-primary);
     padding: 14px 20px;
     display: flex;
     align-items: center;
     gap: 16px;
   }
-  .dw-header * { color: #FFFFFF !important; }
   .dw-logo {
     height: 28px;
     flex-shrink: 0;
@@ -60,7 +58,6 @@
     align-items: center;
   }
   .dw-logo svg { height: 28px; width: auto; }
-  .dw-logo svg * { fill: #FFFFFF !important; }
   .dw-borrower {
     flex: 1;
     min-width: 0;
@@ -70,16 +67,16 @@
     font-weight: 700;
     margin: 0;
     letter-spacing: 0.01em;
-    color: #FFFFFF !important;
+    color: var(--truist-primary);
   }
   .dw-borrower-meta {
     font-size: 11.5px;
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: var(--muted);
     margin-top: 2px;
   }
   .dw-rating-pill {
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: var(--truist-primary);
+    color: #FFFFFF;
     padding: 6px 12px;
     border-radius: 4px;
     font-size: 11px;
@@ -87,13 +84,12 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     flex-shrink: 0;
-    color: #FFFFFF !important;
   }
   .dw-rating-pill .rating-value {
     font-size: 16px;
     font-weight: 700;
     margin-right: 6px;
-    color: #FFFFFF !important;
+    color: #FFFFFF;
   }
 
   /* ===== Body grid ===== */
@@ -415,18 +411,17 @@
 </style>
 
 <!-- ===== HEADER =====
-     Inline `style` attributes on the header text elements are intentional —
-     inline styles win over external/embedded CSS in specificity, so they
-     survive any sandboxing or theming Cowork's show_widget might apply. -->
-<div class="dw-header" style="background:#2D1A47;color:#FFFFFF;">
+     Light tint background, primary-purple text. Inline `style` belt-and-suspenders
+     on the text elements in case sandbox CSS still tries to override. -->
+<div class="dw-header">
   <div class="dw-logo">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Truist"><title>Truist</title><style>.tk-mono{fill:#FFFFFF}.tk-word{fill:#FFFFFF;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:700;font-size:36px;letter-spacing:0.5px}</style><g class="tk-mono" transform="translate(2, 6)"><rect x="0" y="0" width="22" height="6" rx="0.5"/><rect x="8" y="0" width="6" height="48" rx="0.5"/><rect x="18" y="44" width="22" height="6" rx="0.5"/><rect x="26" y="2" width="6" height="48" rx="0.5"/></g><text x="56" y="44" class="tk-word">Truist</text></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Truist"><title>Truist</title><style>.tk-mono{fill:#2D1A47}.tk-word{fill:#2D1A47;font-family:"DM Sans","Inter",system-ui,sans-serif;font-weight:700;font-size:36px;letter-spacing:0.5px}</style><g class="tk-mono" transform="translate(2, 6)"><rect x="0" y="0" width="22" height="6" rx="0.5"/><rect x="8" y="0" width="6" height="48" rx="0.5"/><rect x="18" y="44" width="22" height="6" rx="0.5"/><rect x="26" y="2" width="6" height="48" rx="0.5"/></g><text x="56" y="44" class="tk-word">Truist</text></svg>
   </div>
   <div class="dw-borrower">
-    <h2 class="dw-borrower-name" style="color:#FFFFFF;">{{borrower.name}}</h2>
-    <div class="dw-borrower-meta" style="color:rgba(255,255,255,0.88);">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
+    <h2 class="dw-borrower-name" style="color:#2D1A47;">{{borrower.name}}</h2>
+    <div class="dw-borrower-meta" style="color:#5C5A60;">{{borrower.industry}} · NAICS {{borrower.naics}} {{borrower.naicsDesc}} · Customer since {{borrower.customerSinceYear}} · {{borrower.stage}}</div>
   </div>
-  <div class="dw-rating-pill" style="color:#FFFFFF;background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.35);">
+  <div class="dw-rating-pill" style="background:#2D1A47;color:#FFFFFF;">
     <span class="rating-value" style="color:#FFFFFF;">{{borrower.riskGrade}}</span>Risk Rating
   </div>
 </div>

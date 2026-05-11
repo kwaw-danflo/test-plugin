@@ -55,6 +55,18 @@ Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest 
 
 **Do not read** `../../assets/brand-tokens.css`, `../../assets/truist-wordmark.svg`, or `assets/boom-logo.svg`. Those exist for the larger `commercial-credit-memo` skill and as standalone references — the widget template has all that content already inlined. Reading them adds latency for zero gain.
 
+## Financial KPIs section head — keep it clean
+
+The Financial KPIs section head contains exactly THREE elements in this order:
+
+1. `<h3 class="dw-section-title">Financial KPIs</h3>`
+2. `<span class="dw-section-meta">{{financials.asOfDate}}</span>` — the as-of date (e.g., "FYE 12/31/2025")
+3. `<span class="dw-boom-attribution">Powered by [Boom logo]</span>` — Boom attribution chip
+
+**Do NOT insert any additional pills, badges, or status indicators** (like "SPREAD COMPLETE", "SPREAD PENDING", colored status chips) into the section head. The spread status is communicated via the last KPI cell (`Spread Status`) in the row below — that's the only place it appears.
+
+Reason: the section head should read cleanly as `Financial KPIs · 12/31/2025 · Powered by [Boom]`. Adding status pills next to the Boom attribution clutters the chip and confuses the visual hierarchy.
+
 ## Source cards are MANDATORY
 
 The widget includes a "Sources" section at the bottom with two compact cards (Account + Product Package). **These are always rendered — never omit them.** The user has explicitly stated this requirement: "it should always show the Reference links."
