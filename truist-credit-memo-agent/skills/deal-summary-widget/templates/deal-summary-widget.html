@@ -125,16 +125,16 @@
   .dw-boom-attribution {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     background: var(--boom-bg);
     border-radius: 3px;
-    padding: 2px 7px;
+    padding: 3px 8px;
     font-size: 10px;
     font-weight: 600;
-    color: var(--boom-coral);
+    color: var(--muted);
     letter-spacing: 0.02em;
   }
-  .dw-boom-attribution svg { height: 12px; width: 12px; }
+  .dw-boom-attribution svg { height: 13px; width: auto; }
 
   /* ===== KPI strips ===== */
   .dw-kpi-strip {
@@ -389,8 +389,7 @@
       <h3 class="dw-section-title">Financial KPIs</h3>
       <span class="dw-section-meta">{{financials.asOfDate}}</span>
       <span class="dw-boom-attribution">
-        {{branding.boomLogoSvg}}
-        Powered by Boom
+        Powered by {{branding.boomLogoSvg}}
       </span>
     </div>
     <div class="dw-fin-kpis">
