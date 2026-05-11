@@ -144,24 +144,43 @@ FROM LLC_BI__Legal_Entities__c
 WHERE LLC_BI__Loan__r.LLC_BI__Product_Package__c = :packageId
   AND LLC_BI__Borrower_Type__c = 'Guarantor'
 
--- Latest Boom spread status
-SELECT Id, Status__c, File_Name__c, CreatedDate
+-- Boom file shadow record (cross-reference only — NOT the financials themselves)
+-- Used to discover the Boom file ID + current status. The actual financial
+-- line items come from Boom's REST API, not from a Salesforce shadow object.
+SELECT Id, Boom_File_Id__c, Status__c, File_Name__c, CreatedDate
 FROM Boom_File__c
 WHERE Account__c = :accountId
 ORDER BY CreatedDate DESC LIMIT 1
-
--- Financial line items (only if Boom_File.Status__c = 'completed')
-SELECT Name, Account_Code__c, Hierarchy__c, Period_Values_Json__c,
-       Boom_Financial_Statement__r.Statement_Type__c
-FROM Boom_Line_Item__c
-WHERE Boom_Financial_Statement__r.Boom_File__c = :boomFileId
-  AND Account_Code__c IN (
-    'sales_revenue', 'cost_of_sales', 'general_and_admin_expenses',
-    'interest_expense', 'total_debt', 'depreciation_amortization'
-  )
 ```
 
 Field/object names above follow the standard nCino + Boom-integration schema. Verify against the BankingGPT sandbox before relying on the exact API names; field-name mismatches are a common cause of empty widget data.
+
+## Financial line items — pull from Boom's REST API, NOT from Salesforce
+
+**Architectural rule**: Boom is the system of record for spread financials. Always fetch financial line items (revenue, EBITDA, leverage, DSC, etc.) **directly from Boom's REST API**, never from a Salesforce shadow object like `Boom_Line_Item__c`. Salesforce-side Boom shadow records (if they exist in this sandbox at all) are at best stale; at worst they don't exist.
+
+This also tells the right story for the demo: the agent integrates with Boom *as a partner system*, not via a one-way sync into Salesforce.
+
+**How to fetch**: defer to the `boom-spreading` skill (sibling skill in this plugin). See `../boom-spreading/SKILL.md` and `../boom-spreading/references/api-workflows.md` for the exact REST calls.
+
+The minimal flow:
+1. Get the Boom file ID from the `Boom_File__c` shadow query above (or derive via `externalUniqueId` = Salesforce Account ID by hitting `GET /companies/external-id/{accountId}` directly on Boom).
+2. Confirm `Status__c` (or the Boom-side `status` field) is `completed`. If it's still `processing` / `pending` / `failed`, render the Financial KPIs with `—` placeholders for the metric values, and surface the actual status in the "Spread Status" KPI cell.
+3. If completed, call `GET https://api.boom.build/files/{fileId}` with the `Authorization: Bearer $BOOM_API_KEY` header. Parse the response's `financialStatements` array.
+4. Locate the line items you need by `accountCode` (preferred — Boom standardizes codes) or by hierarchy + name match:
+   - **Revenue**: income_statement, accountCode `sales_revenue` (hierarchy `subtotal`)
+   - **COGS**: income_statement, accountCode `cost_of_sales`
+   - **Adj. EBITDA**: compute from `sales_revenue` − `cost_of_sales` − `general_and_admin_expenses` (or use a pre-computed `adjusted_ebitda` line if Boom provides one in this org)
+   - **Total Debt**: balance_sheet, accountCode `total_debt`
+   - **Interest Expense**: income_statement, accountCode `interest_expense`
+5. Compute derived metrics:
+   - **Leverage (Funded Debt / EBITDA)** = total_debt / adjusted_ebitda
+   - **DSC (TTM)** = adjusted_ebitda / (interest_expense + scheduled principal) — use the covenant definition from the agreement if it differs
+6. Compute YoY % from the spread's `periodValues` object — the latest fiscal year vs. the prior year.
+
+Read `../boom-spreading/references/api-workflows.md` for full request/response shapes, polling logic, and error handling.
+
+**Do not query `Boom_Line_Item__c` via SOQL.** That object may exist in some Salesforce installations as part of a Boom sync, but for this skill, always go direct.
 
 ## Widget data shape
 
