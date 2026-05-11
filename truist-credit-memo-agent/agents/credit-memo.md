@@ -68,7 +68,7 @@ You have access to:
 
 | Connector (user-level, not shipped by this plugin) | Purpose |
 |---|---|
-| Salesforce Hosted MCP | Read `Account`, `LLC_BI__Loan__c`, `LLC_BI__Loan_Covenant__c`, `Contact`, and related records. Create `ContentVersion` and `ContentDocumentLink` to upload the memo to nCino DocMan. Use whichever Salesforce tools are exposed by the active user-level connector. |
+| Salesforce Hosted MCP | Read `Account`, `LLC_BI__Loan__c`, `LLC_BI__Loan_Covenant__c`, `LLC_BI__Product_Package__c`, `Contact`, and related records. Upload PDFs as `ContentVersion`, then associate to DocMan via nCino's Document Manager Placeholder API at `/services/apexrest/NDOC/api/v1/document-management/placeholders/*` (see Capability D for the exact flow). Use whichever Salesforce tools are exposed by the active user-level connector. |
 | Gmail | Locate borrower-submitted financials in inbox. Use whichever Gmail tools are exposed by the active user-level connector. |
 
 When in doubt about which skill to consult: questions about *what to write* go to `commercial-credit-memo`. Questions about *how to get spread numbers* go to `boom-spreading`. Questions about *how to get the document into the LOS* go to the workflow in this prompt plus the Salesforce MCP.
@@ -141,13 +141,114 @@ Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email
 
 Trigger: the user asks to "save to nCino," "upload to DocMan," "save to the loan record," or similar after a memo has been drafted.
 
-Approach:
-1. Create a `ContentVersion` record via Salesforce MCP: `Title` = memo filename, `PathOnClient` = filename, `VersionData` = base64-encoded PDF bytes.
-2. Create a `ContentDocumentLink`: `LinkedEntityId` = the `LLC_BI__Loan__c` Salesforce ID, `ContentDocumentId` = from the ContentVersion, `ShareType` = "V" (Viewer), `Visibility` = "AllUsers".
-3. Set the DocMan classification field on the resulting `LLC_BI__Document__c` (if the nCino DocMan trigger auto-creates one) to "Credit Memo" — field name likely `LLC_BI__Document_Classification__c` but verify against the sandbox schema before relying on it.
-4. Confirm completion by returning a Salesforce record link to the loan and a one-sentence summary.
+**Use nCino's Document Manager Placeholder API, not raw Salesforce Files.** Basic `ContentVersion` + `ContentDocumentLink` only attaches the file to the Salesforce record — it does NOT register the file as a DocMan placeholder version, which is what the credit committee workflow expects. The proper flow is a three-step sequence:
 
-If the DocMan classification field name differs in this sandbox or any custom Truist field schema applies, surface the discrepancy to the user — don't silently fail. Some nCino implementations have additional document-tracking objects (e.g., `LLC_BI__Document_Tracking__c`) that may need to be updated; verify and ask if uncertain.
+Approach:
+
+**Step 1 — Upload the PDF as a Salesforce ContentVersion** (standard Salesforce REST API)
+
+```
+POST {instance}/services/data/v60.0/sobjects/ContentVersion
+Content-Type: multipart/form-data
+
+Form fields:
+  entity_content: {"PathOnClient": "AtlasIndustrial_CreditMemo_2026-05-10.pdf"}
+  VersionData:    <PDF bytes>
+```
+
+Capture the returned `ContentVersion.Id` (looks like `068...`).
+
+**Step 2 — Find the existing Credit Memo placeholder** on the Product Package (or Loan, depending on Truist's DocMan structure)
+
+```
+POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/search
+Content-Type: application/json
+
+Body:
+{
+  "contextIds": ["<LLC_BI__Product_Package__c Id>"],
+  "loadWithDocuments": true,
+  "loadWithDocumentVersions": false,
+  "paginationPageNumber": 0,
+  "resultsPerPage": 0
+}
+```
+
+In the response, locate the placeholder whose `Name` matches "Credit Memo" (or whose category Doc Type maps to credit memo). Capture its `Id` (looks like `a08...`).
+
+If no Credit Memo placeholder exists yet, fall through to Step 2b.
+
+**Step 2b — (Fallback) Create the placeholder + associate in one call**
+
+```
+POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/create
+Content-Type: application/json
+
+Body:
+{
+  "addNewVersion": true,
+  "placeholders": [{
+    "attributes": {
+      "Name": "Credit Memo",
+      "category": "<LLC_BI__DocType__c Id for 'Credit Memo'>",
+      "contextIdentity": "<LLC_BI__Product_Package__c Id>"
+    },
+    "document": {
+      "versions": [{
+        "attributes": { "internalContent": "<ContentVersion Id from Step 1>" }
+      }]
+    }
+  }]
+}
+```
+
+To find the Doc Type ID for "Credit Memo", query `LLC_BI__DocType__c` filtered by `LLC_BI__lookupKey__c` or by `Name`:
+```
+SELECT Id, Name FROM LLC_BI__DocType__c
+WHERE LLC_BI__DocManager__r.LLC_BI__Type__c = 'LLC_BI__Product_Package__c'
+  AND Name LIKE '%Credit Memo%'
+LIMIT 5
+```
+
+If Step 2b succeeds, skip to Step 4 — the PDF is already associated.
+
+**Step 3 — Associate the ContentVersion to the existing placeholder** (only if Step 2 found one)
+
+```
+POST {instance}/services/apexrest/NDOC/api/v1/document-management/placeholders/update
+Content-Type: application/json
+
+Body:
+{
+  "addNewVersion": true,
+  "placeholders": [{
+    "identity": "<Placeholder Id from Step 2>",
+    "document": {
+      "versions": [{
+        "attributes": { "internalContent": "<ContentVersion Id from Step 1>" }
+      }]
+    }
+  }]
+}
+```
+
+`"addNewVersion": true` adds the PDF as a new version of the placeholder's document, preserving any prior versions (important for memo refresh history).
+
+**Step 4 — Confirm completion**
+
+Return to the user:
+- A Salesforce Lightning URL to the placeholder (or the Product Package's DocMan view)
+- The memo filename and timestamp
+- A one-sentence summary: e.g., "Saved `AtlasIndustrial_CreditMemo_2026-05-10.pdf` to the 'Credit Memo' placeholder on the Atlas Industrial Supply Product Package."
+
+**Important nCino API notes**:
+- All three nCino endpoints are at `/services/apexrest/NDOC/api/v1/document-management/placeholders/{action}` — they're Apex REST services, not standard Salesforce sObject endpoints
+- The Document Manager Placeholder APIs support up to 100 actions per call
+- The placeholders/update endpoint can be used to both update placeholder attributes AND associate document versions — these are different request bodies, see the docs
+- If the search returns multiple matching placeholders (e.g., the borrower has a "Credit Memo - Initial" and a "Credit Memo - Annual Review"), ask the user which one to update, or default to the one matching the current memo type
+- Surface any 401/403 errors as auth issues — the Salesforce session needs `LLC_BI` package permissions (Document Manager - Required Objects permission set)
+
+Reference: [How to Use Document Manager Placeholder APIs (nCino)](https://ncino.my.site.com/s/article/HowtoUseDocumentManagerPlaceholderAPIs)
 
 ### E. Email distribution
 
