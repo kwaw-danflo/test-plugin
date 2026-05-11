@@ -158,7 +158,7 @@ After parsing, assemble:
   }],
   collateralCoverage: [{ loanName, totalSupportPledged, coveragePct, descriptionShort }],
   guarantor: { name, title, ownershipPct, totalGuaranty, description } | null,
-  branding: { truistLogoSvg, boomLogoSvg },
+  // Note: NO `branding` field needed — logos are inlined directly in the template
 }
 ```
 
