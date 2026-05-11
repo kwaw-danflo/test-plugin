@@ -39,15 +39,20 @@
   }
   .deal-widget * { box-sizing: border-box; }
 
-  /* ===== Header band ===== */
+  /* ===== Header band =====
+     Force white text everywhere — Cowork's adaptive theming can otherwise
+     make `--paper` resolve to a dark value, which kills contrast on the
+     primary-purple band. Hardcode #FFFFFF + !important to win against any
+     host-page CSS injection. */
   .dw-header {
     background: var(--truist-primary);
-    color: var(--paper);
+    color: #FFFFFF !important;
     padding: 14px 20px;
     display: flex;
     align-items: center;
     gap: 16px;
   }
+  .dw-header * { color: #FFFFFF !important; }
   .dw-logo {
     height: 28px;
     flex-shrink: 0;
@@ -65,15 +70,16 @@
     font-weight: 700;
     margin: 0;
     letter-spacing: 0.01em;
+    color: #FFFFFF !important;
   }
   .dw-borrower-meta {
     font-size: 11.5px;
-    opacity: 0.85;
+    color: rgba(255, 255, 255, 0.85) !important;
     margin-top: 2px;
   }
   .dw-rating-pill {
-    background: rgba(255, 255, 255, 0.15);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     padding: 6px 12px;
     border-radius: 4px;
     font-size: 11px;
@@ -81,11 +87,13 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
     flex-shrink: 0;
+    color: #FFFFFF !important;
   }
   .dw-rating-pill .rating-value {
     font-size: 16px;
     font-weight: 700;
     margin-right: 6px;
+    color: #FFFFFF !important;
   }
 
   /* ===== Body grid ===== */
@@ -334,6 +342,76 @@
     letter-spacing: 0.05em;
     font-size: 9.5px;
   }
+
+  /* ===== Source cards (Account + Product Package) ===== */
+  .dw-sources {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 20px 12px;
+  }
+  .dw-source-card {
+    background: var(--off-paper);
+    border: 1px solid var(--slate);
+    border-radius: 4px;
+    padding: 8px 12px;
+    min-width: 0;
+  }
+  .dw-source-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    gap: 8px;
+  }
+  .dw-source-card-title {
+    color: var(--truist-primary);
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0;
+  }
+  .dw-source-link {
+    color: var(--truist-primary);
+    font-size: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .dw-source-link:hover { text-decoration: underline; }
+  .dw-source-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--body);
+    margin-bottom: 2px;
+  }
+  .dw-source-meta {
+    color: var(--muted);
+    font-size: 10.5px;
+    line-height: 1.35;
+  }
+  .dw-source-loans {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--slate);
+    font-size: 10.5px;
+    color: var(--body);
+    line-height: 1.45;
+  }
+  .dw-source-loan-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dw-source-loan-line .ln {
+    color: var(--body);
+    font-weight: 600;
+  }
+  .dw-source-loan-line .amt {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 
 <!-- ===== HEADER ===== -->
@@ -511,6 +589,36 @@
     -->
   </div>
 
+</div>
+
+<!-- ===== SOURCES — compact Account + Product Package cards ===== -->
+<div class="dw-sources">
+  <div class="dw-source-card">
+    <div class="dw-source-card-head">
+      <h3 class="dw-source-card-title">Account</h3>
+      <a href="{{borrower.salesforceUrl}}" class="dw-source-link" target="_blank" rel="noopener">View record →</a>
+    </div>
+    <div class="dw-source-name">{{borrower.name}}</div>
+    <div class="dw-source-meta">{{borrower.industry}} · NAICS {{borrower.naics}} · Customer since {{borrower.customerSinceYear}}</div>
+  </div>
+  <div class="dw-source-card">
+    <div class="dw-source-card-head">
+      <h3 class="dw-source-card-title">Product Package</h3>
+      <a href="{{exposure.salesforceUrl}}" class="dw-source-link" target="_blank" rel="noopener">View record →</a>
+    </div>
+    <div class="dw-source-name">{{exposure.packageName}}</div>
+    <div class="dw-source-meta">{{exposure.stage}} · {{exposure.totalCommitment}} commitment · {{loans.count}} loan(s)</div>
+    <div class="dw-source-loans">
+      {{loans.compactListHtml}}
+      <!--
+        Per-loan compact line pattern (one block per loan):
+        <div class="dw-source-loan-line">
+          <span class="ln">{{loan.shortName}}</span>
+          <span class="amt">{{loan.facility}}</span>
+        </div>
+      -->
+    </div>
+  </div>
 </div>
 
 <!-- ===== FOOTER ===== -->

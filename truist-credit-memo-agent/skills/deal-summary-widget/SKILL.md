@@ -128,8 +128,10 @@ After parsing, assemble:
 
 ```typescript
 {
-  borrower: { name, industry, naics, naicsDesc, customerSinceYear, riskGrade, stage },
-  exposure: { totalCommitment, outstanding, utilizationPct, unused, newMoney },
+  borrower: { name, industry, naics, naicsDesc, customerSinceYear, riskGrade, stage,
+              salesforceUrl },                            // NEW: link to Account record
+  exposure: { totalCommitment, outstanding, utilizationPct, unused, newMoney,
+              packageName, stage, salesforceUrl },        // NEW: package name + stage + link to Product Package record
   financials: {
     asOfDate,                          // e.g., "FYE 12/31/2025"
     revenue, revenueYoYPct,
