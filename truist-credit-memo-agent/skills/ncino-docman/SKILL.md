@@ -70,15 +70,29 @@ ORDER BY Name
 
 For Loan-level DocMan, change the filter to `'LLC_BI__Loan__c'`.
 
-In the **BankingGPT (Truist) sandbox** specifically, the Product Package DocMan has only two Doc Types:
-- **Approval Documents** (`a3nbb000004uyDjAAI`) — appropriate for credit memos, board packages, anything submitted for committee approval
-- **Generated Forms** (`a3nbb000004uyDnAAI`) — appropriate for system-generated agreements, term sheets, etc.
+In the **BankingGPT (Truist) sandbox** specifically — important field-tested convention:
 
-There is NO Doc Type called "Credit Memo" in this org. Credit memos are filed under **"Approval Documents"** — use `a3nbb000004uyDjAAI` as the `category` for Product Package memo uploads.
+**The Product Package "DocMan" tab aggregates loan-level placeholders, not package-level ones.** The page renders placeholders whose context is a child LOAN of the package (using the Loan DocManager `a3kbb000000aLZ4AAM` or the Collateral DocManager `a3kbb000000aLZ5AAM`). Placeholders attached directly to the Product Package context (using the Product Package DocManager `a3kbb000000aLYzAAM`) do NOT appear in this view, even though they technically exist on the package record.
 
-In a different org / deployment, the available Doc Types may differ. Always query first, then pick the closest semantic match. Cache the result for the session.
+**Practical implication for credit memo uploads in this org**: attach the placeholder to the **primary loan** (typically the largest by commitment, or the one designated as primary), NOT the Product Package itself. Use the **Loan-level "Underwriting" DocType** (`a3nbb000004uyDxAAI`) as the `category` — that's purpose-built for credit memos.
+
+Available Loan-level DocTypes in this org:
+- Closing Documents (`a3nbb000004uyE4AAI`)
+- Compliance (`a3nbb000004uyDyAAI`)
+- Generated Forms (`a3nbb000004uyDlAAI`)
+- Inspection (`a3nbb000004uyE5AAI`)
+- Loan Documents (`a3nbb000004uyDwAAI`)
+- **Underwriting** (`a3nbb000004uyDxAAI`) ← use this for credit memos
+
+Available Product Package-level DocTypes (only used if you've confirmed the org renders package-level placeholders in its DocMan view):
+- Approval Documents (`a3nbb000004uyDjAAI`)
+- Generated Forms (`a3nbb000004uyDnAAI`)
+
+In a different org / deployment, the available Doc Types AND the DocMan rendering convention may differ. Always query Doc Types first, and verify which level (Package vs. Loan) the org's DocMan view actually surfaces. Cache the result for the session.
 
 ### Step 3 — Create the DocMan placeholder and associate the document in one call
+
+The `contextIdentity` is the **PRIMARY LOAN** (in BankingGPT — Working Capital line `a4Zbb000001vavpEAA` is the primary for Piedmont), NOT the Product Package. The DocMan UI renders loan-level placeholders.
 
 ```
 POST {instanceUrl}/services/apexrest/NDOC/api/v1/document-management/placeholders/create
@@ -91,8 +105,8 @@ Content-Type: application/json
     {
       "attributes": {
         "Name": "Credit Memo",
-        "category": "{DocType Id from Step 2}",
-        "contextIdentity": "{Product Package Id}"
+        "category": "{Loan-level Underwriting DocType Id}",
+        "contextIdentity": "{Primary Loan Id}"
       },
       "document": {
         "versions": [
