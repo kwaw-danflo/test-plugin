@@ -47,7 +47,8 @@ Custom nCino fields (standard nCino package):
 
 | Field | Type | Used for |
 |---|---|---|
-| `LLC_BI__NAICS_Code__c` | Text | Industry classification, peer NAICS lookup |
+| `NAICS_Code__c` | Text | Industry classification, peer NAICS lookup. **In the BankingGPT sandbox, the populated field is `NAICS_Code__c` (custom org field), NOT the nCino-managed `LLC_BI__Naics_Code__c` which is null on most accounts.** Verified for Piedmont Precision: `NAICS_Code__c = "332710"`, `LLC_BI__Naics_Code__c = null`. |
+| `LLC_BI__NaicsDesc__c` | Text | NAICS description (e.g., "Machine Shops") — paired with `NAICS_Code__c` |
 | `LLC_BI__Legal_Form__c` | Picklist | Cover page borrower form (LLC, Inc., LP) |
 | `LLC_BI__Date_Established__c` | Date | Founding year on Borrower Overview |
 | `LLC_BI__Tax_ID__c` | Text | Reference (not displayed in memo) |
@@ -268,7 +269,7 @@ The agent's query pattern, abstracted (real SOQL via the Salesforce Hosted MCP):
 -- Account
 SELECT Id, Name, BillingCity, BillingState, Industry, NumberOfEmployees,
        Description, OwnerId,
-       LLC_BI__NAICS_Code__c, LLC_BI__Legal_Form__c, LLC_BI__Date_Established__c,
+       NAICS_Code__c, LLC_BI__NaicsDesc__c, LLC_BI__Legal_Form__c, LLC_BI__Date_Established__c,
        History_Description__c, Ownership_Description__c, Segments_Description__c,
        End_Markets_Description__c, Geographic_Footprint_Description__c,
        Customer_Concentration_Description__c, Management_Description__c,
