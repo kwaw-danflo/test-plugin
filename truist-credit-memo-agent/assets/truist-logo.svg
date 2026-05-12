@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Truist">
+  <title>Truist</title>
+  <!-- Truist square mark: rounded purple frame with two interlocking T's
+       inside. The left T is upright (crossbar upper-left, stem going down);
+       the right T is inverted (crossbar lower-right, stem going up). The
+       two stems sit side-by-side in the central vertical band, forming the
+       distinctive interlock that represents "Touch + Technology". -->
+
+  <!-- Rounded square outline frame -->
+  <rect x="5" y="5" width="90" height="90" rx="13" fill="none" stroke="#2D1A47" stroke-width="9"/>
+
+  <!-- Left T (upright):
+       crossbar at upper-middle, from the left inner frame to the central stem
+       stem from the crossbar going down to the lower inner frame -->
+  <rect x="10" y="40" width="40" height="9" fill="#2D1A47"/>
+  <rect x="41" y="40" width="9" height="50" fill="#2D1A47"/>
+
+  <!-- Right T (inverted):
+       crossbar at lower-middle, from the central stem to the right inner frame
+       stem from the crossbar going up to the upper inner frame -->
+  <rect x="50" y="51" width="40" height="9" fill="#2D1A47"/>
+  <rect x="50" y="10" width="9" height="50" fill="#2D1A47"/>
+</svg>

@@ -23,17 +23,22 @@ The Placeholder API at `/services/apexrest/NDOC/api/v1/document-management/place
 
 **Demo assumption: the PDF is already rendered.** This skill does NOT handle HTML→PDF rendering — that's environmental (Chrome headless on macOS, weasyprint in a properly-provisioned Cowork sandbox, hosted service, etc.). Render upstream; this skill picks up the PDF and pushes it into nCino.
 
-### Step 0 — Resolve the Salesforce instance URL
+### Step 0 — Salesforce instance URL (hardcoded for this demo)
 
-**Never hardcode a Salesforce My Domain.** The org's base URL varies by deployment (sandbox vs. production, per-customer). Get it from the connector at runtime:
+For this demo, the Salesforce instance URL is hardcoded to the Accenture BankingGPT sandbox (per CLAUDE.md):
 
-1. If the Salesforce connector exposes `getUserInfo` (or equivalent), read `instanceUrl` from its response and cache it for the session.
-2. If not, ask the user once: "What's the Salesforce instance URL for this session? (e.g., `https://yourorg.my.salesforce.com`)" — cache the answer.
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com
+```
+
+Use this literal base for every API call and every Lightning record link. Do NOT call `getUserInfo`, do NOT ask the user for an instance URL.
 
 URL pattern for all Lightning record links:
 ```
-{instanceUrl}/lightning/r/{ObjectApiName}/{RecordId}/view
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/{ObjectApiName}/{RecordId}/view
 ```
+
+(In production, this gets swapped back to env/connector resolution.)
 
 ### Step 1 — Upload the PDF as a Salesforce ContentVersion
 
@@ -128,24 +133,29 @@ The `Name` field is the **display name** in the DocMan UI — keep it short and 
 
 ### Step 4 — Confirm to the user
 
+The placeholder lives on the **primary Loan** but appears in the **Product Package DocMan tab** (because that tab aggregates loan-level placeholders). The user-facing language should match how they'll actually navigate to it — link to the Product Package DocMan tab, even though `contextIdentity` is the Loan.
+
 Return:
-- One sentence: "Saved as a new 'Credit Memo' placeholder on Product Package *{Name}*."
+- One sentence: "Saved as a new 'Credit Memo' placeholder under the primary Loan, visible on Product Package *{Name}*'s DocMan tab."
 - A Lightning URL to the Product Package (NOT to the placeholder itself — see citation policy below)
 - The ContentVersion ID and placeholder ID inline (no URLs)
+- The Loan name + ID inline as well, since that's where the placeholder is technically attached
 
 Example:
-> Saved `piedmont-precision-credit-memo-2026-05-11.pdf` as a new "Credit Memo" placeholder on Product Package *Piedmont Precision C&I Credit Package*. ContentVersion `068bb00000KLwTjAAL`, placeholder `a3sbb00000R6yTRAAZ`. View on the Product Package DocMan tab: {url}.
+> Saved `piedmont-precision-credit-memo-2026-05-11.pdf` as a new "Credit Memo" placeholder under primary Loan *Piedmont Precision Working Capital Line* (`a4Zbb000001vavpEAA`), visible on Product Package *Piedmont Precision C&I Credit Package*'s DocMan tab. ContentVersion `068bb00000KLwTjAAL`, placeholder `a3sbb00000R6yTRAAZ`. View at https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/view.
 
 ## Refresh path — when the "Credit Memo" placeholder already exists
 
-If the user has already saved a Credit Memo placeholder for this Product Package (e.g., from a prior annual review), don't create a duplicate. Search first, update if found.
+If the user has already saved a Credit Memo placeholder for this borrower's primary Loan (e.g., from a prior annual review), don't create a duplicate. Search first, update if found.
 
 ### Step 2a — Search for an existing placeholder
+
+Search by the **primary Loan Id** — that's the `contextIdentity` placeholders live under in this org, not the Product Package Id.
 
 ```
 POST {instanceUrl}/services/apexrest/NDOC/api/v1/document-management/placeholders/search
 {
-  "contextIds": ["{Product Package Id}"],
+  "contextIds": ["{Primary Loan Id}"],
   "loadWithDocuments": false,
   "loadWithDocumentVersions": false,
   "paginationPageNumber": 0,
@@ -153,7 +163,7 @@ POST {instanceUrl}/services/apexrest/NDOC/api/v1/document-management/placeholder
 }
 ```
 
-Iterate the response array, find any placeholder where `attributes.Name` is "Credit Memo" (case-insensitive). Capture its `identity`.
+Iterate the response array, find any placeholder where `attributes.Name` is "Credit Memo" (case-insensitive). Capture its `identity`. If you search by Product Package Id you'll get back zero results (because placeholders aren't attached at that level in this org) and the refresh path will silently create a duplicate.
 
 ### Step 3a — Add the new ContentVersion as a new version of the existing placeholder
 
@@ -199,7 +209,7 @@ When emitting Salesforce record references in memo output, email drafts, or chat
 Reasoning: files attach to the Account / Product Package / Loan record and are accessed from there via the related lists or DocMan tab. Linking the underlying ContentVersion or junction object takes the user to a generic Salesforce detail page that doesn't fit the credit-officer workflow. Citing the ID inline (e.g., "Boom file `a8Qbb0000003d85EAA`") gives full traceability for audit / Exhibit D without sending the reviewer down the wrong navigation path.
 
 Example output:
-> Saved as a new "Credit Memo" placeholder on Product Package [Piedmont Precision C&I Credit Package]({url}). Underlying ContentVersion `068bb00000KLwTjAAL`, DocMan placeholder `a3sbb00000R6yTRAAZ`. Sourced from Boom file `a8Qbb0000003d85EAA` (FYE 12/31/2025).
+> Saved as a new "Credit Memo" placeholder under primary Loan [Piedmont Precision Working Capital Line](https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/LLC_BI__Loan__c/a4Zbb000001vavpEAA/view), visible on Product Package [Piedmont Precision C&I Credit Package](https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/{packageId}/view)'s DocMan tab. Underlying ContentVersion `068bb00000KLwTjAAL`, DocMan placeholder `a3sbb00000R6yTRAAZ`. Sourced from Boom file `a8Qbb0000003d85EAA` (FYE 12/31/2025).
 
 ## Failure modes
 
@@ -207,7 +217,7 @@ Example output:
 - **Querying for a "Credit Memo" Doc Type that doesn't exist** — many nCino implementations don't have a Doc Type literally called "Credit Memo". Always query for available types and use the closest semantic match ("Approval Documents", "Credit Documents", "Underwriting Documents", etc.). Don't assume a name.
 - **Hardcoding a My Domain in URLs** — breaks across orgs. Always use the connector's `instanceUrl`.
 - **Skipping the DocType lookup** — passing an invalid `category` ID returns HTTP 400. Cache the result of Step 2 for the session and reuse.
-- **Wrong contextIdentity** — passing a Loan ID when you mean a Product Package ID (or vice versa) puts the placeholder on the wrong record. Credit memos belong on the **Product Package** (deal level), not on individual loans.
+- **Wrong contextIdentity** — passing a Product Package ID when you mean a Loan ID (or vice versa) puts the placeholder on a record that the DocMan UI doesn't surface. **In this org (BankingGPT sandbox), credit memos belong on the primary Loan** — the Product Package DocMan tab aggregates loan-level placeholders and ignores package-level ones. Use the primary Loan Id as `contextIdentity`, paired with the loan-level "Underwriting" DocType `a3nbb000004uyDxAAI`. (See Step 2 for the practical implication and the field-tested rationale.)
 - **Base64 encoding errors** — for binary PDFs, the entire file bytes must be base64-encoded (NOT URL-safe base64). Standard base64 with `+` and `/` characters. Use the language's standard base64 encoder.
 
 ## Quick reference

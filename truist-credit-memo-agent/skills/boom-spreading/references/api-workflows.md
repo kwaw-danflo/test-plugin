@@ -1,6 +1,6 @@
 # Boom API Workflows
 
-Every endpoint the agent calls, with request/response shape and curl examples. Boom base URL: `https://api.boom.build`. All requests require `Authorization: Bearer $BOOM_API_KEY`.
+Every endpoint the agent calls, with request/response shape and curl examples. Boom base URL: `https://api.boom.build`. All requests require `Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6`.
 
 ---
 
@@ -9,7 +9,7 @@ Every endpoint the agent calls, with request/response shape and curl examples. B
 The agent maps Salesforce ↔ Boom via `externalUniqueId`. To find the borrower's Boom Company:
 
 ```bash
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/companies/external-id/$SF_ACCOUNT_ID"
 ```
 
@@ -37,7 +37,7 @@ If 404, no Boom Company exists for this borrower — create one first (Workflow 
 If the borrower has no Boom Company yet:
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -X POST -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   -H "Content-Type: application/json" \
   -d '{
     "name": "Atlas Industrial Supply, LLC",
@@ -52,7 +52,7 @@ curl -s -X POST -H "Authorization: Bearer $BOOM_API_KEY" \
 ### Step 2 — Create the file
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -X POST -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   -H "Content-Type: application/json" \
   -d '{
     "fileName": "atlas-q1-2026-financials.pdf",
@@ -95,7 +95,7 @@ Failure here usually means the form fields weren't sent in order. The file must 
 ### Step 4 — Trigger processing
 
 ```bash
-curl -s -X POST -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -X POST -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/files/$FILE_ID/process"
 ```
 
@@ -104,7 +104,7 @@ curl -s -X POST -H "Authorization: Bearer $BOOM_API_KEY" \
 ### Step 5 — Poll for completion
 
 ```bash
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/files/$FILE_ID"
 ```
 
@@ -127,7 +127,7 @@ Status values:
 Once `status` is `completed` or `verified`, the full File response includes `financialStatements[]`. Same endpoint as polling:
 
 ```bash
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/files/$FILE_ID"
 ```
 
@@ -205,7 +205,7 @@ The agent does not hardcode line-item names — different borrowers' spreads use
 If the agent set `externalUniqueId` on file creation, it can fetch later without storing the Boom UUID:
 
 ```bash
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/files/external-id/$EXTERNAL_ID"
 ```
 
@@ -219,12 +219,12 @@ To find the most recent completed spread for a borrower:
 
 ```bash
 # 1. Get the company (with fileIds array)
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/companies/external-id/$SF_ACCOUNT_ID"
 
 # 2. Fetch each file and inspect status + endDate
 for FILE_ID in $(echo "$COMPANY" | jq -r '.fileIds[]'); do
-  curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+  curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
     "https://api.boom.build/files/$FILE_ID" | jq '{id, status, financialStatements: (.financialStatements | map(.endDate))}'
 done
 ```
@@ -238,7 +238,7 @@ Pick the file whose financial statements' `endDate` matches the period the memo 
 Boom has a per-organization standard chart of accounts. To list them:
 
 ```bash
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" \
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
   "https://api.boom.build/account-codes"
 ```
 

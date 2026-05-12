@@ -49,34 +49,79 @@ Optional: a specific `LLC_BI__Product_Package__c` Id if scoping to a non-latest 
 
 If the user gave a name, run ONE SOSL find: `FIND {borrowerName} IN NAME FIELDS RETURNING Account(Id, Name) LIMIT 1`. Skip if Account Id was provided.
 
-### Step 2 — Issue ALL of these tool calls in a SINGLE message (parallel execution)
+### Step 2 — Prewarm schemas + fire batch 1 in a SINGLE message
 
-Anthropic's tool-use protocol executes multiple `tool_use` blocks in a single assistant message in parallel. Pack everything below into one message — DO NOT send them as separate assistant turns:
+Anthropic's tool-use protocol executes multiple `tool_use` blocks in a single assistant message in parallel. Pack everything below into one message — DO NOT send them as separate assistant turns.
+
+**Always include a `ToolSearch` call in this batch** to prewarm the Salesforce schemas. The Salesforce MCP tools are deferred in Cowork sessions with many connectors — the first SOQL call would otherwise fail with `InputValidationError`. Fire `ToolSearch` *alongside* the queries; the harness loads schemas before the dependent calls execute:
+
+- **ToolSearch**: `query: "select:<soqlQuery_tool_name>,<find_tool_name>"` with `max_results: 2` — skip ONLY if you've already loaded these earlier in the conversation. The Bash schema is built-in and does not need preloading. The exact tool names are visible in the deferred-tool list at session start (search "salesforce" or look for the `mcp__<server-id>__soqlQuery` / `mcp__<server-id>__find` pair).
+
+**Then in the SAME message, fire the queries that DO NOT depend on the Product Package Id:**
 
 - **SOQL #1**: Account info query (from "SOQL queries" section below)
 - **SOQL #2**: Latest Product Package query
-- **SOQL #3**: Loans query (substitute packageId once known — actually, defer this to step 3 below if you don't have the packageId yet; otherwise batch it here using a nested or subquery form)
-- **SOQL #4**: Covenants query
-- **SOQL #5**: Collateral query
-- **SOQL #6**: Guarantor query
-- **SOQL #7**: Boom_File__c shadow record (to get the Boom file Id)
-- **Bash**: `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` — fetches the Boom Company; gives you fileIds array as a side-channel to step 7's SOQL
+- **SOQL #3**: Covenants query (filters by `LLC_BI__Account__c`, no package needed)
+- **SOQL #4**: Boom_File__c shadow record (to get the Boom file Id + status)
+- **Bash**: `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` — fetches the Boom Company; gives you `fileIds[0]` as a side-channel to SOQL #4
 
-If the Loans query depends on the packageId from the Product Package query, you have two options:
-- **Preferred**: Use a single nested-relationship SOQL that pulls Product Package + child Loans in one query: `SELECT Id, Name, ..., (SELECT Id, Name, ... FROM Loans__r ORDER BY LLC_BI__Approved_Loan_Amount__c DESC) FROM LLC_BI__Product_Package__c WHERE LLC_BI__Account__c = :accountId ORDER BY CreatedDate DESC LIMIT 1`
-- **Acceptable**: Issue the Product Package query in the first batch, then issue the Loans query in a second batch (still parallel with steps 3-4). Adds one round-trip but acceptable.
+**Primary path: Boom REST API.** Financial line items come from `api.boom.build` (the bearer token is hardcoded in CLAUDE.md). The Salesforce Boom shadow objects (`Boom_Line_Item__c`, etc.) are a **fallback only** — see Step 3.
 
-### Step 3 — Fetch Boom spread (if status is `completed`)
+**Do NOT attempt a nested-relationship subquery to pull Loans inside the Product Package query.** The child-relationship name on `LLC_BI__Product_Package__c` varies across nCino installs. Guessing wrong forces a retry that costs more time than the round trip you saved. Always batch the Loans/Collateral/Guarantor queries separately in Step 2b.
 
-The demo always has the Boom file already uploaded and spread — **never call /files for upload, never call /process, never poll**. Just fetch:
+### Step 2b — Fire batch 2 once the packageId is back
 
+In ONE follow-up assistant message, fire in parallel:
+
+- **SOQL #5**: Loans query (uses `packageId` from SOQL #2)
+- **SOQL #6**: Collateral query (uses `packageId`)
+- **SOQL #7**: Guarantor query (uses `packageId`)
+- **Bash** (if SOQL #4 returned Boom file `status = completed`): `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/files/<BOOM_FILE_ID>"` — fold into this batch
+- **Read** the template (Step 4 below) — also fold it into this batch
+
+### Step 3 — Parse the Boom data (REST primary, Salesforce fallback)
+
+**Primary path (Boom REST)**: parse the JSON returned by `GET /files/<fileId>` from batch 2. The response has a `financialStatements` array with `lineItems` (each with `accountCode`, `name`, `hierarchy`, `periodValues`). Map line items by `accountCode`:
+
+- **Revenue** = `sales_revenue` (income_statement)
+- **COGS** = `cost_of_sales`
+- **Adj. EBITDA** = `sales_revenue − cost_of_sales − general_and_admin_expenses + depreciation_amortization`
+- **Total Debt** = `total_debt` if present, else `long_term_debt + short_term_debt`
+- **Interest Expense** = `interest_expense` (may be negative — take abs)
+
+Compute: Leverage = Total Debt / Adj. EBITDA. DSC = Adj. EBITDA / (Interest + scheduled principal). EBITDA margin = Adj. EBITDA / Revenue. YoY = (current − prior) / prior.
+
+**Fallback path (Salesforce Boom shadow)** — use ONLY if the REST call fails (timeout, 5xx, malformed response). Fire these four SOQL queries in parallel:
+
+```sql
+-- Boom file
+SELECT Id, Boom_File_Id__c, Status__c, CreatedDate FROM Boom_File__c
+WHERE Account__c = :accountId AND Status__c = 'completed'
+ORDER BY CreatedDate DESC LIMIT 1
+
+-- Statements
+SELECT Id, Boom_File__c, Statement_Type__c, End_Date__c, Validation_Status__c, CreatedDate
+FROM Boom_Financial_Statement__c
+WHERE Boom_File__r.Account__c = :accountId
+ORDER BY End_Date__c DESC, CreatedDate DESC
+
+-- Period UUID → date map
+SELECT Id, Boom_Financial_Statement__c, Boom_Period_Id__c, End_Date__c, Period_Type__c
+FROM Boom_Financial_Period__c
+WHERE Boom_Financial_Statement__r.Boom_File__r.Account__c = :accountId
+
+-- Line items (values in Period_Values_Json__c as JSON dict keyed by period UUID)
+SELECT Boom_Financial_Statement__r.Statement_Type__c,
+       Boom_Financial_Statement__r.End_Date__c,
+       Account_Code__c, Name, Hierarchy__c, Period_Values_Json__c
+FROM Boom_Line_Item__c
+WHERE Boom_Financial_Statement__r.Boom_File__r.Account__c = :accountId
+  AND Account_Code__c IN ('sales_revenue','cost_of_sales','general_and_admin_expenses','interest_expense','depreciation_amortization','total_debt','long_term_debt','short_term_debt','cash_and_equivalents','total_assets','total_equity','net_income')
 ```
-curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/<BOOM_FILE_ID>"
-```
 
-Use the file ID from either the `Boom_File__c` shadow record (Step 2 SOQL #7) or the Boom Company's `fileIds[0]` (Step 2 Bash call). Both should agree.
+Parse: build `{periodUuid → endDate}` map; dedupe by `(Statement_Type__c, End_Date__c)` keeping most recent `CreatedDate`; `JSON.parse(Period_Values_Json__c)` to get values; apply units sanity check (BankingGPT has mixed thousands/dollars — multiply 4-5 digit values for a $10M+ borrower by 1000). Same `accountCode` → KPI mapping as the REST path.
 
-If `status` is anything other than `completed`, render the widget with `—` placeholders in the Financial KPIs cells and put the actual status (`pending` / `processing` / `failed`) in the "Spread Status" KPI cell.
+If BOTH paths fail (REST errors AND no `Boom_Line_Item__c` rows), render `—` placeholders and surface "Spread unavailable" in the Spread Status KPI cell.
 
 ### Step 4 — Read the template ONCE
 
@@ -99,7 +144,7 @@ Return a 1-2 sentence summary line ABOVE the widget. Example: `Atlas Industrial 
 - ❌ Querying schema first (`DESCRIBE` / `getObjectSchema`) — field names below are correct, run queries directly
 - ❌ Running SOQL queries one at a time across multiple assistant turns
 - ❌ Reading `brand-tokens.css`, the standalone SVG files, or skill references
-- ❌ Uploading to Boom — the file is pre-staged
+- ❌ Uploading anything to Boom — the file is pre-staged
 - ❌ Polling Boom for spread completion — pre-staged files are already `completed`
 - ❌ Looking up `LLC_BI__DocType__c` records — not needed for the widget (it's only used in Capability D — DocMan save)
 - ❌ Re-reading this SKILL.md mid-execution — load once, execute
@@ -120,31 +165,44 @@ Reason: the section head should read cleanly as `Financial KPIs · 12/31/2025 ·
 
 If you have ever added a "SPREAD COMPLETE" or similar badge to the section head in a prior render: **don't do it again.** Render exactly the three elements listed above. Period.
 
-## Source cards are MANDATORY
+## Source cards + loan links are MANDATORY
 
-The widget includes a "Sources" section at the bottom with two compact cards (Account + Product Package). **These are always rendered — never omit them.** The user has explicitly stated this requirement: "it should always show the Reference links."
+The widget includes a "Sources" section at the bottom with two compact cards (Account + Product Package). **These are always rendered — never omit them.** Every Account, Product Package, AND Loan must have a hyperlink. The user has explicitly stated: "the widget for high level summary needs ALWAYS share the related links (Account, Product Package, and both loans)."
+
+Hardcoded Salesforce base URL for this demo (per CLAUDE.md):
+
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com
+```
+
+Construct every record URL as:
+
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/{ObjectApiName}/{RecordId}/view
+```
 
 Required placeholders the agent MUST populate every render:
 
-- `{{borrower.salesforceUrl}}` — full or relative URL to the Account record (e.g., `https://bankinggpt.lightning.force.com/lightning/r/Account/001bb00001DLtRMAA1/view`)
-- `{{borrower.name}}`, `{{borrower.industry}}`, `{{borrower.naics}}`, `{{borrower.customerSinceYear}}` — used in the Account card body
-- `{{exposure.salesforceUrl}}` — full or relative URL to the Product Package record (e.g., `https://bankinggpt.lightning.force.com/lightning/r/LLC_BI__Product_Package__c/a0Xbb00000WXYZ/view`)
-- `{{exposure.packageName}}`, `{{exposure.stage}}`, `{{exposure.totalCommitment}}` — used in the Product Package card body
+- `{{borrower.salesforceUrl}}` — Account URL, e.g. `https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/Account/001bb00001DLtRMAA1/view`
+- `{{borrower.name}}`, `{{borrower.industry}}`, `{{borrower.naics}}`, `{{borrower.customerSinceYear}}` — Account card body
+- `{{exposure.salesforceUrl}}` — Product Package URL, e.g. `.../lightning/r/LLC_BI__Product_Package__c/a0Xbb00000WXYZ/view`
+- `{{exposure.packageName}}`, `{{exposure.stage}}`, `{{exposure.totalCommitment}}` — Product Package card body
 - `{{loans.count}}` — total loan count, shown in the Product Package card meta line
-- `{{loans.compactListHtml}}` — concatenated loan lines, one per loan, in the Product Package card
+- `{{loans.compactListHtml}}` — concatenated loan lines, one per loan, **each wrapped in an `<a>` hyperlink to its Loan record**
 
-The compact loan list inside the Product Package card uses this per-loan pattern:
+The compact loan list inside the Product Package card uses this per-loan pattern — the `<a>` wrapper is **MANDATORY**, not optional:
 
 ```html
-<div class="dw-source-loan-line">
+<a href="https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/LLC_BI__Loan__c/{loanId}/view"
+   class="dw-source-loan-line" target="_blank" rel="noopener">
   <span class="ln">Working Capital Line</span>
   <span class="amt">$7.5M</span>
-</div>
+</a>
 ```
 
-Use the loan's brief name (drop the borrower prefix if redundant) and the facility size. One line per loan. Concatenate them as a single HTML string into `{{loans.compactListHtml}}`.
+Concatenate the per-loan `<a>` blocks into a single HTML string for `{{loans.compactListHtml}}`. **Never render a loan line as a non-clickable `<div>` — it must be an `<a>` pointing at the Loan record.** Each loan's data shape includes a `salesforceUrl` field (see "Widget data shape" below).
 
-If any source data is genuinely missing (e.g., the agent couldn't construct a Salesforce URL), populate the card with the available data and leave the URL as `#` (a no-op anchor) so the card still renders. **Never skip the entire Sources section.**
+If a record ID is genuinely missing, fall back to `href="#"` only as a last resort. **Never skip the Sources section and never skip the loan hyperlinks.**
 
 ## SOQL queries (run in parallel)
 
@@ -197,43 +255,71 @@ FROM LLC_BI__Legal_Entities__c
 WHERE LLC_BI__Loan__r.LLC_BI__Product_Package__c = :packageId
   AND LLC_BI__Borrower_Type__c = 'Guarantor'
 
--- Boom file shadow record (cross-reference only — NOT the financials themselves)
--- Used to discover the Boom file ID + current status. The actual financial
--- line items come from Boom's REST API, not from a Salesforce shadow object.
+-- Boom file shadow record (cross-reference only — for the file ID + status)
+-- Financial line items come from the Boom REST API. The Salesforce Boom shadow
+-- objects (Boom_Line_Item__c et al.) exist in this org but are used only as a
+-- fallback if the REST call fails — see "Financial line items" section below.
 SELECT Id, Boom_File_Id__c, Status__c, File_Name__c, CreatedDate
 FROM Boom_File__c
 WHERE Account__c = :accountId
 ORDER BY CreatedDate DESC LIMIT 1
 ```
 
-Field/object names above follow the standard nCino + Boom-integration schema. Verify against the BankingGPT sandbox before relying on the exact API names; field-name mismatches are a common cause of empty widget data.
+Field/object names above are verified against the BankingGPT sandbox (May 2026).
 
-## Financial line items — pull from Boom's REST API, NOT from Salesforce
+## Financial line items — Boom REST primary, Salesforce shadow fallback
 
-**Architectural rule**: Boom is the system of record for spread financials. Always fetch financial line items (revenue, EBITDA, leverage, DSC, etc.) **directly from Boom's REST API**, never from a Salesforce shadow object like `Boom_Line_Item__c`. Salesforce-side Boom shadow records (if they exist in this sandbox at all) are at best stale; at worst they don't exist.
+**Primary path: Boom REST API** at `https://api.boom.build`. The bearer token is hardcoded in CLAUDE.md.
 
-This also tells the right story for the demo: the agent integrates with Boom *as a partner system*, not via a one-way sync into Salesforce.
+**Fallback path: Salesforce Boom shadow** (`Boom_File__c` → `Boom_Financial_Statement__c` → `Boom_Line_Item__c` + `Boom_Financial_Period__c`). Use only when the REST call fails.
 
-**How to fetch**: defer to the `boom-spreading` skill (sibling skill in this plugin). See `../boom-spreading/SKILL.md` and `../boom-spreading/references/api-workflows.md` for the exact REST calls.
+### Primary flow
 
-The minimal flow:
-1. Get the Boom file ID from the `Boom_File__c` shadow query above (or derive via `externalUniqueId` = Salesforce Account ID by hitting `GET /companies/external-id/{accountId}` directly on Boom).
-2. Confirm `Status__c` (or the Boom-side `status` field) is `completed`. If it's still `processing` / `pending` / `failed`, render the Financial KPIs with `—` placeholders for the metric values, and surface the actual status in the "Spread Status" KPI cell.
-3. If completed, call `GET https://api.boom.build/files/{fileId}` with the `Authorization: Bearer $BOOM_API_KEY` header. Parse the response's `financialStatements` array.
-4. Locate the line items you need by `accountCode` (preferred — Boom standardizes codes) or by hierarchy + name match:
-   - **Revenue**: income_statement, accountCode `sales_revenue` (hierarchy `subtotal`)
+1. Get the Boom file ID from the `Boom_File__c` shadow query above (or from `GET /companies/external-id/{accountId}` on Boom — both should agree).
+2. If `Status__c` is anything other than `completed`, render the widget with `—` placeholders and put the actual status in the "Spread Status" KPI cell.
+3. If completed, call `GET https://api.boom.build/files/{fileId}` with the hardcoded bearer header. Parse the response's `financialStatements` array.
+4. Locate line items by `accountCode`:
+   - **Revenue**: income_statement, accountCode `sales_revenue`
    - **COGS**: income_statement, accountCode `cost_of_sales`
-   - **Adj. EBITDA**: compute from `sales_revenue` − `cost_of_sales` − `general_and_admin_expenses` (or use a pre-computed `adjusted_ebitda` line if Boom provides one in this org)
-   - **Total Debt**: balance_sheet, accountCode `total_debt`
+   - **Adj. EBITDA**: compute from `sales_revenue` − `cost_of_sales` − `general_and_admin_expenses` + `depreciation_amortization`
+   - **Total Debt**: balance_sheet, accountCode `total_debt` (else `long_term_debt + short_term_debt`)
    - **Interest Expense**: income_statement, accountCode `interest_expense`
 5. Compute derived metrics:
-   - **Leverage (Funded Debt / EBITDA)** = total_debt / adjusted_ebitda
-   - **DSC (TTM)** = adjusted_ebitda / (interest_expense + scheduled principal) — use the covenant definition from the agreement if it differs
-6. Compute YoY % from the spread's `periodValues` object — the latest fiscal year vs. the prior year.
+   - **Leverage** = total_debt / adjusted_ebitda
+   - **DSC (TTM)** = adjusted_ebitda / (interest_expense + scheduled principal)
+   - **EBITDA margin** = adjusted_ebitda / revenue
+   - **YoY %** = (current − prior) / prior, from the spread's `periodValues`
 
-Read `../boom-spreading/references/api-workflows.md` for full request/response shapes, polling logic, and error handling.
+See `../boom-spreading/references/api-workflows.md` for full request/response shapes.
 
-**Do not query `Boom_Line_Item__c` via SOQL.** That object may exist in some Salesforce installations as part of a Boom sync, but for this skill, always go direct.
+### Fallback flow (only when REST fails)
+
+If `GET /files/{fileId}` returns a non-2xx status, times out, or returns a malformed body, fall back to Salesforce. Fire these four SOQL queries in parallel:
+
+```sql
+-- Statements (one row per Statement_Type__c per file)
+SELECT Id, Boom_File__c, Statement_Type__c, End_Date__c, Validation_Status__c, CreatedDate
+FROM Boom_Financial_Statement__c
+WHERE Boom_File__r.Account__c = :accountId
+ORDER BY End_Date__c DESC, CreatedDate DESC
+
+-- Period UUID → date map (needed to interpret line-item JSON)
+SELECT Id, Boom_Financial_Statement__c, Boom_Period_Id__c, End_Date__c, Period_Type__c
+FROM Boom_Financial_Period__c
+WHERE Boom_Financial_Statement__r.Boom_File__r.Account__c = :accountId
+
+-- Line items (values in Period_Values_Json__c as JSON dict keyed by period UUID)
+SELECT Boom_Financial_Statement__r.Statement_Type__c,
+       Boom_Financial_Statement__r.End_Date__c,
+       Account_Code__c, Name, Hierarchy__c, Period_Values_Json__c
+FROM Boom_Line_Item__c
+WHERE Boom_Financial_Statement__r.Boom_File__r.Account__c = :accountId
+  AND Account_Code__c IN ('sales_revenue','cost_of_sales','general_and_admin_expenses','interest_expense','depreciation_amortization','total_debt','long_term_debt','short_term_debt','cash_and_equivalents','total_assets','total_equity','net_income')
+```
+
+Parse: build `{periodUuid → endDate}` map from periods; dedupe statements by `(Statement_Type__c, End_Date__c)` keeping most recent `CreatedDate`; `JSON.parse(Period_Values_Json__c)` per line item; apply units sanity check (BankingGPT has mixed thousands/dollars — multiply 4-5 digit revenue values by 1000 for a $10M+ borrower). Same `accountCode` → KPI mapping as the REST path.
+
+If BOTH paths fail (REST errors AND no shadow rows), render `—` placeholders and surface "Spread unavailable" in the Spread Status KPI cell.
 
 ## Widget data shape
 
@@ -255,7 +341,8 @@ After parsing, assemble:
   },
   loans: [{
     name, product, loanClass,
-    shortName,                         // NEW: brief form (e.g. "Working Capital RCF") for compact source card
+    shortName,                         // brief form (e.g. "Working Capital RCF") for compact source card
+    salesforceUrl,                     // MANDATORY: link to the Loan record in Salesforce
     facility, outstanding, fundingAtClose,
     interestRate, spread,
     maturity, termMonths,

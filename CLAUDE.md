@@ -2,6 +2,41 @@
 
 Context for any Claude Code or Cowork session opened in this directory.
 
+## Hardcoded Salesforce sandbox URL (demo)
+
+For this demo, the Salesforce instance URL is hardcoded. Whenever constructing any Salesforce Lightning record URL, use this literal base:
+
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com
+```
+
+Full URL pattern:
+
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/{ObjectApiName}/{RecordId}/view
+```
+
+Example: `https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/Account/001bb00001DLtRMAA1/view`
+
+This **overrides** the "never hardcode My Domain" policy in `agents/credit-memo.md` for the duration of the demo. Production swap: revert to `instanceUrl` resolution via `getUserInfo` or session-start prompt.
+
+## Hardcoded Boom API key (demo)
+
+For this demo, the Boom REST API bearer token is hardcoded. Whenever constructing any curl command to `api.boom.build`, use this literal value as the bearer credential — do NOT use `$BOOM_API_KEY` shell-variable syntax (the env var is not reliably set across Cowork sessions):
+
+```
+bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6
+```
+
+Example curl invocation:
+
+```bash
+curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" \
+  "https://api.boom.build/companies/external-id/<ACCOUNT_ID>"
+```
+
+This is acceptable for the demo; for a production deployment, swap back to env-var resolution and rotate the token.
+
 ## What this project is
 
 A working demo of a **Truist Commercial Credit Memo Agent**, packaged as a Claude Code plugin and uploaded to Cowork as a personal plugin. Built by an Accenture commercial banking consultant for an internal Accenture POV meeting with senior partners on whether Accenture should build a custom credit memo solution for Truist Bank or rely on Anthropic's May 5, 2026 financial-services launch templates.
@@ -78,7 +113,8 @@ One Cowork session, multiple sources of truth:
 | Anthropic financial-services plugins | `financial-analysis`, `model-builder`, `kyc-screener`, `private-equity` (foundation, untouched) | Cowork marketplace |
 | Salesforce Hosted MCP | `https://api.salesforce.com/platform/mcp/v1/sandbox/platform/sobject-all` | **Cowork user-level connector** (External Client App, Authorization Code Flow + PKCE + JWT, mcp_api scope) |
 | Gmail connector | Cowork-native | **Cowork user-level connector** |
-| Boom REST API | `api.boom.build`, bearer auth, OpenAPI at `/openapi.json` | **Cowork environment variable `BOOM_API_KEY`** |
+| Boom REST API (primary) | `api.boom.build`, bearer auth, OpenAPI at `/openapi.json` — primary read path for spread financials | **Hardcoded `BOOM_API_KEY` — see below** |
+| Salesforce Boom shadow (fallback) | `Boom_File__c` → `Boom_Financial_Statement__c` → `Boom_Line_Item__c` + `Boom_Financial_Period__c`. Used only if the REST call fails | Same SOQL batch as borrower data |
 | EDGAR | Public web fetch | None — built-in `WebFetch` |
 | FRED | Public web fetch | None — built-in `WebFetch` |
 | **Truist Commercial Credit Memo Agent** | This project (Git-backed marketplace) | `github:Noland-LAL/truist-credit-memo-marketplace` |

@@ -16,8 +16,8 @@ Every figure on every page must trace to one of these sources. If you cannot tra
 | Domain | Authority | How to access |
 |---|---|---|
 | Borrower / loan / covenant data | Salesforce + nCino | Salesforce Hosted MCP (user-level Cowork connector) |
-| Spread financials (IS, BS, CF, equity) | Boom | REST API at `api.boom.build`, bearer token (see `boom-spreading` skill) |
-| Public peer financials | SEC EDGAR | Web fetch by NAICS, CIK, or ticker |
+| Spread financials (IS, BS, CF, equity) | **Boom REST API** at `api.boom.build` (primary). Salesforce Boom shadow objects (`Boom_File__c` → `Boom_Financial_Statement__c` → `Boom_Line_Item__c`) are the **fallback** if the REST call fails. | Boom bearer token (hardcoded in CLAUDE.md); see `boom-spreading` skill |
+| Public peer financials | SEC EDGAR XBRL companyfacts API | `data.sec.gov/api/xbrl/companyfacts/CIK{padded}.json` — one fetch per peer; CIKs are pre-curated in `peer-aggregation.md` |
 | Macro indicators | FRED (Federal Reserve Economic Data) | Web fetch by series ID |
 | Borrower-submitted source documents | Email attachments, uploaded files | Gmail MCP tools, `Read` tool |
 
@@ -60,20 +60,25 @@ Reasoning: files attach to the Account/Product Package/Loan and are accessed via
 Example output that follows this policy:
 > Saved as a new "Credit Memo" placeholder on Product Package [Piedmont Precision C&I Credit Package](URL). Underlying ContentVersion `068bb00000KLwTjAAL`, DocMan placeholder `a3sbb00000R6yTRAAZ`. Sourced from Boom file `a8Qbb0000003d85EAA` (FYE 12/31/2025).
 
-## Salesforce URL pattern — never hardcode My Domain
+## Salesforce URL pattern — hardcoded for this demo
 
-**Never hardcode a Salesforce My Domain in skill content, templates, or agent output.** The base URL is per-org and varies across sandbox / production / partner deployments.
+**For this demo, the Salesforce instance URL is hardcoded** to the Accenture BankingGPT sandbox:
 
-Resolution order:
-1. **Read `instanceUrl` from the Salesforce connector's `getUserInfo` (or equivalent) response.** Cache the value for the session.
-2. **If the connector doesn't expose `getUserInfo`**, ask the user once at session start: "What's the Salesforce instance URL for this session? (e.g., `https://yourorg.my.salesforce.com`)" — cache the answer.
-
-URL pattern:
 ```
-{instanceUrl}/lightning/r/{ObjectApiName}/{RecordId}/view
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com
 ```
 
-If `instanceUrl` is genuinely unknown and the user can't provide it, fall back to a relative path `/lightning/r/{ObjectApiName}/{RecordId}/view` — works when the user is already in Salesforce, breaks otherwise. Never hardcode `bankinggpt.my.salesforce.com` or any specific org's URL in skill content.
+Full URL pattern for any Salesforce record link in memos, widgets, emails, or chat:
+
+```
+https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/{ObjectApiName}/{RecordId}/view
+```
+
+Example: `https://accenture-d8--bankinggpt.sandbox.lightning.force.com/lightning/r/Account/001bb00001DLtRMAA1/view`
+
+Do NOT call `getUserInfo`, do NOT ask the user for an instance URL, do NOT use relative paths. Use the literal base above in every URL construction.
+
+(In production, this gets swapped back to env/connector resolution — see CLAUDE.md.)
 
 ## Operating principles
 
@@ -159,11 +164,11 @@ Trigger: the user asks to "draft the memo," "write up the credit memo," "do the 
 
 Fast execution path — execute mechanically, batch tool calls where possible:
 
-1. **Issue all Salesforce SOQL queries + the Boom GET in a SINGLE assistant message** (parallel tool calls). Pull: Account + custom narrative fields, LLC_BI__Product_Package__c (latest), LLC_BI__Loan__c records, LLC_BI__Loan_Covenant__c, LLC_BI__Collateral__c, LLC_BI__Guarantor__c, LLC_BI__Risk_Rating__c history, Contact, Boom_File__c (for the file ID). In the same batch, issue the Boom REST call: `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` to fetch the Boom Company + fileIds.
+1. **Issue all Salesforce SOQL queries + the Boom GET in a SINGLE assistant message** (parallel tool calls). Pull: Account + custom narrative fields, LLC_BI__Product_Package__c (latest), LLC_BI__Loan__c records, LLC_BI__Loan_Covenant__c, LLC_BI__Collateral__c, LLC_BI__Guarantor__c, LLC_BI__Risk_Rating__c history, Contact, Boom_File__c (for the file ID + status). In the same batch, issue the Boom REST call: `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` to fetch the Boom Company + fileIds.
 
-2. **Fetch the Boom spread** (only after step 1 returns the file ID): `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/$BOOM_FILE_ID"`. **Do not call `/files` POST, do not call `/process`, do not poll** — the file is pre-staged and already `completed`.
+2. **Fetch the Boom spread (primary path)**: `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/files/$BOOM_FILE_ID"`. **Do not call `/files` POST, do not call `/process`, do not poll** — the file is pre-staged and already `completed`. Parse `financialStatements[]` → map line items by `accountCode`. **Fallback path (Salesforce Boom shadow — only if the REST call fails)**: query `Boom_Financial_Statement__c` + `Boom_Financial_Period__c` + `Boom_Line_Item__c`, parse `Period_Values_Json__c`, apply units sanity check. See deal-summary-widget skill for the exact SOQL.
 
-3. **Fetch peer comps from EDGAR** in parallel where possible. Defer to `peer-aggregation.md`. Identify 5–7 public peers in same NAICS at comparable revenue band, fetch latest 10-Q/10-K data, compute medians. Skip if peer comp is not needed for the requested memo type.
+3. **Fetch peer comps from SEC XBRL companyfacts API** — ONE fetch per peer, in parallel. Defer to `peer-aggregation.md`. Use the pre-curated demo peer roster at the bottom of that file (each row has the ticker, CIK, and direct XBRL URL). **Do NOT run web searches to discover peers** — every web-search-then-page-read iteration is ~10 fetches per peer; the XBRL endpoint returns everything in one structured JSON. For a 5-peer set, this should be 5 parallel curl calls completing in under 5 seconds. Skip the peer step entirely if the memo type doesn't require it.
 
 4. **Compute ratios and check covenants.** Per `ratio-definitions.md` and `covenant-checks.md`. Flag green / amber / red.
 
@@ -179,6 +184,7 @@ Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email
 - ❌ Polling Boom for status — pre-staged files are `completed`
 - ❌ Re-reading the same skill reference file multiple times
 - ❌ Running SOQL queries one at a time across multiple assistant turns
+- ❌ **Running web searches to discover peer comps** — use the pre-curated CIK roster + SEC XBRL companyfacts API per `peer-aggregation.md`. Each web-search-then-page-read cycle is 10+ fetches per peer; XBRL is 1 fetch and returns everything.
 
 ### D. Save the memo to nCino DocMan
 

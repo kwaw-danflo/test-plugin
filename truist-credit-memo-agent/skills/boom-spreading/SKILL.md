@@ -7,6 +7,8 @@ description: How to call the Boom (api.boom.build) REST API to spread borrower f
 
 How to call the Boom API at `https://api.boom.build` to spread a borrower's financial statements and read the structured result. Authoritative source: Boom's OpenAPI spec at `https://api.boom.build/openapi.json`.
 
+This is the **primary** read path for spread financials. The Salesforce Boom shadow objects (`Boom_File__c` → `Boom_Financial_Statement__c` → `Boom_Line_Item__c`) exist as a **fallback** if the REST call fails — see the deal-summary-widget skill for the fallback SOQL.
+
 Deep mechanics live in references — load only what you need:
 
 | Reference | When to load |
@@ -22,18 +24,20 @@ Deep mechanics live in references — load only what you need:
 
 **Fast path for the demo**:
 
-1. `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` → returns Company object including `fileIds` array. Pick the latest file ID.
-2. `curl -s -H "Authorization: Bearer $BOOM_API_KEY" "https://api.boom.build/files/$FILE_ID"` → returns File object including `financialStatements[]` with line items.
+1. `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/companies/external-id/$ACCOUNT_ID"` → returns Company object including `fileIds` array. Pick the latest file ID.
+2. `curl -s -H "Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6" "https://api.boom.build/files/$FILE_ID"` → returns File object including `financialStatements[]` with line items.
 3. Done. Parse line items by `accountCode`. Total elapsed time: 1-2 seconds.
 
 **Do NOT run for the demo**: `POST /files` (upload), `POST /files/{id}/process` (trigger), `GET /files/{id}` repeatedly (polling). Those are documented in `references/api-workflows.md` for completeness, but during the demo the file is pre-staged with `status: completed`.
+
+**If the REST call fails** (timeout, 5xx, malformed body): fall back to the Salesforce Boom shadow per the deal-summary-widget skill's "Fallback flow" section. Do not retry the REST endpoint inside the same render.
 
 ## Authentication
 
 Bearer token in the `Authorization` header:
 
 ```
-Authorization: Bearer $BOOM_API_KEY
+Authorization: Bearer bk_fdccfeca75a30f34_9611b2e8f5467b4403d678dc1795d14206e2e8b542342fe6
 ```
 
 The token lives in the `BOOM_API_KEY` environment variable. If it's missing or returns 401, ask the user — never proceed without auth.

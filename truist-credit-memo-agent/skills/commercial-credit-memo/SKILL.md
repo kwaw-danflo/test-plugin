@@ -80,7 +80,7 @@ Default behavior: when the user explicitly says "use defaults", "skip the form",
    - **Upload new file** — keep the file-upload control visible for cases where new financials arrived
    - **Skip / proceed with placeholders** — for cases where the agent should write the memo before a spread is available, marking financial sections as "pending"
 
-4. **Peer set scope (NAICS)** — provide a curated set of options derived from the borrower's NAICS code, with helper text. For NAICS 332710 (Machine Shops), the options should look like:
+4. **Peer set scope (NAICS)** — provide a curated set of quick-pick chips derived from the borrower's NAICS code, PLUS a searchable typeahead input that lets the user enter any 2022 NAICS code or industry name. For NAICS 332710 (Machine Shops), the quick picks should look like:
 
    | Option | NAICS | Description |
    |---|---|---|
@@ -89,7 +89,7 @@ Default behavior: when the user explicitly says "use defaults", "skip the form",
    | **Sector** | 332 | Fabricated Metal Product Manufacturing |
    | **Adjacent — Machine Tool Mfg** | 333517 | Machine Tool Manufacturing — upstream peers |
    | **Adjacent — Industrial Distribution** | 423830 | Industrial Machinery Wholesalers — downstream peers |
-   | **Custom** | (text input) | Enter a specific NAICS |
+   | **Custom** | (searchable typeahead) | Type any code or industry name |
 
    The exact mapping varies by borrower's NAICS — use the borrower's NAICS hierarchy:
    - 6-digit: borrower's exact code (default)
@@ -97,9 +97,29 @@ Default behavior: when the user explicitly says "use defaults", "skip the form",
    - 4-digit: industry group
    - 3-digit: sub-sector
    - 1-2 adjacent codes: derived from the agent's knowledge of related industries
-   - Custom: text input
 
-   Include this helper text below the section: *"This NAICS choice controls which public companies the agent fetches from EDGAR for peer comparisons. Broader sets give more comps but less precise matches. Adjacent codes are useful when the exact set is thin or when cross-industry context matters."*
+   **Custom NAICS — searchable typeahead implementation:**
+
+   The "Custom NAICS" option must be a typeahead, NOT a plain text input. Use a native HTML5 `<input list>` + `<datalist>` element populated from `truist-credit-memo-agent/skills/commercial-credit-memo/assets/naics-codes.json` (the full 2022 Census list, 1,012 six-digit codes). Each `<option>` value follows the format `{code} — {title}` so the browser's built-in matcher hits BOTH the numeric code AND the industry name:
+
+   ```html
+   <input list="naics-codes" name="custom-naics"
+          placeholder="Type a code (e.g. 332710) or industry name (e.g. machine shops)..."
+          autocomplete="off">
+   <datalist id="naics-codes">
+     <option value="111110 — Soybean Farming"></option>
+     <option value="111120 — Oilseed (except Soybean) Farming"></option>
+     ...
+     <option value="332710 — Machine Shops"></option>
+     ...
+   </datalist>
+   ```
+
+   **How to populate the `<datalist>`**: read `assets/naics-codes.json` (an array of `{code, title}` objects) and emit one `<option>` per entry. The full file is ~66 KB inlined; acceptable for a `show_widget` payload. Do NOT try to fetch the JSON at render time — inline the options directly so the widget is self-contained.
+
+   **Parsing the user's selection**: on form submit, take everything before the first ` — ` separator as the NAICS code. If the user typed a raw code without selecting from the list, the value will just be the 6 digits — accept either form.
+
+   Include this helper text below the section: *"This NAICS choice controls which public companies the agent fetches from EDGAR for peer comparisons. Broader sets give more comps but less precise matches. Adjacent codes are useful when the exact set is thin or when cross-industry context matters. The Custom search is the full 2022 Census NAICS list (1,012 six-digit codes)."*
 
 5. **Anything else to flag** — free-text optional. For things like "sponsor exit anticipated mid-2026" or "client requested a covenant relaxation we should preview". Leave blank if nothing.
 
