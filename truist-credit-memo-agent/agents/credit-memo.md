@@ -172,7 +172,7 @@ Fast execution path — execute mechanically, batch tool calls where possible:
 
 4. **Compute ratios and check covenants.** Per `ratio-definitions.md` and `covenant-checks.md`. Flag green / amber / red.
 
-5. **Render the memo as HTML.** Use `assets/memo-template.html` from the `commercial-credit-memo` skill — read it ONCE, do not re-read between sections. Populate section by section. Render to the Cowork artifact panel as you build so the user watches it populate. Truist-branded, self-contained HTML.
+5. **Assemble + render the memo as HTML.** Resolve the event type (New Money / Annual Review / Modification) and run `node skills/commercial-credit-memo/assets/assemble-memo.mjs "<Event Type>" output/<borrower-slug>-skeleton.html` to get a pruned skeleton containing only the sections/subsections that event type renders. Read that **skeleton** ONCE (NOT the raw `memo-template.html`), apply the event type's content framing per the `commercial-credit-memo` skill's "Event types and section selection" table, and populate it section by section. Render to the Cowork artifact panel as you build so the user watches it populate. Truist-branded, self-contained HTML.
 
 6. **Generate the PDF.** Use the `pdf` skill to convert HTML → Truist-branded PDF. Save to `output/<borrower-slug>-credit-memo-<YYYY-MM-DD>.pdf`.
 
@@ -183,6 +183,7 @@ Return the PDF path and a brief summary. Do not auto-save to nCino or auto-email
 - ❌ Uploading anything to Boom — the file is pre-staged
 - ❌ Polling Boom for status — pre-staged files are `completed`
 - ❌ Re-reading the same skill reference file multiple times
+- ❌ Reading or filling the full `memo-template.html` — run `assemble-memo.mjs` for the event type and read only the pruned skeleton it emits
 - ❌ Running SOQL queries one at a time across multiple assistant turns
 - ❌ **Running web searches to discover peer comps** — use the pre-curated CIK roster + SEC XBRL companyfacts API per `peer-aggregation.md`. Each web-search-then-page-read cycle is 10+ fetches per peer; XBRL is 1 fetch and returns everything.
 
@@ -219,7 +220,7 @@ The email body is a **Truist-branded HTML email** rendered from `truist-credit-m
    - `borrower.name`, `borrower.industry`, `borrower.naics`, `borrower.customerSinceYear`, `borrower.riskGrade`, `borrower.salesforceUrl`
    - `exposure.packageName`, `exposure.totalCommitment`, `exposure.outstanding`, `exposure.salesforceUrl`
    - `financials.leverage`, `financials.leverageCovenant`, `financials.dsc`, `financials.dscCovenant`, `financials.revenue`, `financials.revenueYoYPct`, `financials.ebitda`, `financials.ebitdaMarginPct`, `financials.asOfDate`
-   - `memoType` (Annual Review / Renewal / New Money / Modification)
+   - `memoType` (New Money / Annual Review / Modification)
    - `recommendation` — one-sentence proposed action from the memo
    - `covenantSummary` — one-line phrasing, e.g., "All four currently compliant. Tightest is DSC at 1.42x vs. 1.25x trigger (+14% cushion)."
    - `actionItemsHtml` — concatenated `<li>` blocks, one per action item. Action items are the things the recipient needs to do or weigh in on before committee. Common items:

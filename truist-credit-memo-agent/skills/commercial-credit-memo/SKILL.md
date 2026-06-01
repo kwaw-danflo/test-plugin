@@ -34,8 +34,24 @@ Not in scope: capital markets memos, syndicated loan offering memos, leveraged f
 4. Load `ratio-definitions.md` and compute the full ratio set
 5. Load `peer-aggregation.md` and build the comp set from EDGAR
 6. Load `covenant-checks.md` and run the compliance framework
-7. Render `assets/memo-template.html` to the Cowork artifact panel
+7. Resolve the **event type** (New Money / Annual Review / Modification) from the intake form, then assemble the skeleton:
+   `node assets/assemble-memo.mjs "<Event Type>" output/<borrower-slug>-skeleton.html`
+   This emits a pruned copy of the template containing only the sections/subsections that event type renders, in config order. Read the **assembled skeleton** (NOT the raw `assets/memo-template.html`), apply the content framing for that event type per the table below, fill the `{{slots}}`, and render to the Cowork artifact panel.
 8. Hand off to the `pdf` skill for export
+
+## Event types and section selection
+
+The memo is assembled from one annotated template (`assets/memo-template.html`, sections wrapped in `<!-- BEGIN id -->` / `<!-- END id -->` markers) plus `assets/memo-config.json`. **Do not read or fill the raw template** — run `assets/assemble-memo.mjs` for the resolved event type and fill the pruned skeleton it emits.
+
+**Config shape** (`memo-config.json`): one entry per section, keyed by block id. Each carries an `order` (emit sequence), an `include` list (the event types that render it), and a `subsections` map (nested blocks, each with their own `include`). A block renders for an event type iff that type is in its `include` list; a subsection with no entry stays. The assembler keeps included sections, drops the rest, orders by `order`, toggles subsections, and renumbers the Section/Exhibit labels so they stay contiguous. **Structure and order are config-driven** — to change what an event type renders, edit `memo-config.json` (and add a matching `BEGIN/END` marker pair in the template for any new toggle). Never fork the template.
+
+**Content framing is NOT in the config** — it's your job when filling the kept blocks. Apply per event type:
+
+| Event type | Framing of the blocks that remain |
+|---|---|
+| **New Money** | New facility — no rating on file. Covenants are *proposed* (no historical compliance). Full borrower / industry / peer workup. |
+| **Annual Review** | Use-of-proceeds *minimal* ("annual review only, no change in terms"). Covenants foreground *historical compliance*. Rating compared to file. |
+| **Modification** | Existing-vs-proposed comparison is the focus. Covenants show *pro-forma* impact of the change. Borrower *abbreviated* (ownership / customers / management only). Collateral only if the package is changing. Industry / Peer dropped, so mark the Financial Analysis "Peer Median" column **N/A**. |
 
 ## The ratio set
 
@@ -66,12 +82,11 @@ Default behavior: when the user explicitly says "use defaults", "skip the form",
 
 ### Form fields and their pre-fill logic
 
-1. **Credit action** — auto-select from the Product Package data:
-   - `LLC_BI__New_Money__c > 0` AND existing facility being renewed → "Renewal + new money"
-   - All facilities expiring within the window, no new money → "Annual review"
-   - New facility(ies) only, no existing renewal → "New money only"
-   - Covenant or pricing change only, no commitment change → "Modification"
-   Show all options as selectable chips, but visually emphasize the auto-detected one (e.g., filled background, "auto-detected" tag).
+1. **Credit action (event type)** — the three canonical event types are **New Money**, **Annual Review**, and **Modification**; this choice drives section selection via `assets/memo-config.json`. Auto-detect from the Product Package data:
+   - `LLC_BI__New_Money__c > 0` (a new facility, or a renewal that adds commitment) → **New Money**
+   - Facilities expiring within the window with no new money (including a flat renewal) → **Annual Review**
+   - Covenant / pricing / term change only, no commitment change → **Modification**
+   Show the three as selectable chips, but visually emphasize the auto-detected one (e.g., filled background, "auto-detected" tag). "Renewal" is not its own type: a renewal folds into **Annual Review** (no new money) or **New Money** (adds commitment).
 
 2. **Financials as-of date** — default to the latest fiscal year-end available (typically the date on the most recent completed Boom spread, or `Account.LLC_BI__Last_FYE__c` if present). User can pick a different date.
 

@@ -2,6 +2,8 @@
 
 13 sections in this order. Each section: what it contains, source data, length.
 
+**Section inclusion is event-type driven.** This file is the full superset. Which sections/subsections actually render is determined by the event type (**New Money** / **Annual Review** / **Modification**) via `assets/memo-config.json`, applied deterministically by `assets/assemble-memo.mjs`. See SKILL.md → "Event types and section selection" for the drop/mode matrix. Write each section per the spec below; the assembler decides which ones appear.
+
 Style rules (apply to all sections): active voice; specific quantities (no "approximately" when a precise figure exists); no marketing language; no exclamation points; no emojis; every figure cites a source.
 
 ---
@@ -10,7 +12,7 @@ Style rules (apply to all sections): active voice; specific quantities (no "appr
 
 - Truist wordmark logo, top-left
 - Title: "Commercial Credit Memo" (22pt, primary)
-- Subtitle: memo type ("Annual Review" / "Renewal" / "Interim Review" / "New Money Request")
+- Subtitle: memo type — the event type's `memoTypeLabel` ("New Money Request" / "Annual Review" / "Modification"), injected by `assemble-memo.mjs` into `{{MEMO_TYPE}}`
 - Borrower name, legal form, HQ, NAICS
 - Loan ID(s), commitment, outstanding
 - RM, Credit Officer
@@ -36,12 +38,13 @@ Four short paragraphs, lead-with-conclusion:
 
 ## 3. Loan Request and Use of Proceeds
 
-- Action requested (renewal / amendment / new money / annual review only)
+- Action requested, framed by event type (New Money / Annual Review / Modification)
 - Facility structure table (each tranche: type, commitment, outstanding, maturity, pricing)
-- Use of proceeds
+- Existing vs. proposed comparison — **Modification only** (the `existing-vs-proposed` block; dropped for New Money and Annual Review)
+- Use of proceeds — full for New Money; *minimal* ("annual review only, no change in terms") for Annual Review; *change-only* for Modification
 - Origination fees, closing date target, conditions precedent (if applicable)
 
-**Source**: `LLC_BI__Loan__c`, user prompt. **Length**: half to one page. Tabular for facility structure. For amendments, show existing vs. proposed in a 2-column comparison.
+**Source**: `LLC_BI__Loan__c`, user prompt. **Length**: half to one page. Tabular for facility structure. For a Modification, the `existing-vs-proposed` 2-column table is the focus of the section.
 
 ---
 

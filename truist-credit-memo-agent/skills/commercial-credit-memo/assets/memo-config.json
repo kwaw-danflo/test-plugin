@@ -1,0 +1,108 @@
+{
+  "eventTypes": ["New Money", "Annual Review", "Modification"],
+
+  "memoTypeLabels": {
+    "New Money": "New Money Request",
+    "Annual Review": "Annual Review",
+    "Modification": "Modification"
+  },
+
+  "sections": {
+    "cover": {
+      "order": 1,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {
+        "cover-current-rating": { "include": ["Annual Review", "Modification"] }
+      }
+    },
+    "exec-summary": {
+      "order": 2,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "loan-request": {
+      "order": 3,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {
+        "existing-vs-proposed": { "include": ["Modification"] }
+      }
+    },
+    "borrower-overview": {
+      "order": 4,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {
+        "history":     { "include": ["New Money", "Annual Review"] },
+        "segments":    { "include": ["New Money", "Annual Review"] },
+        "end-markets": { "include": ["New Money", "Annual Review"] },
+        "geography":   { "include": ["New Money", "Annual Review"] }
+      }
+    },
+    "industry-macro": {
+      "order": 5,
+      "include": ["New Money", "Annual Review"],
+      "subsections": {}
+    },
+    "financial-analysis": {
+      "order": 6,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "peer-comparison": {
+      "order": 7,
+      "include": ["New Money", "Annual Review"],
+      "subsections": {}
+    },
+    "collateral": {
+      "order": 8,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "covenant-compliance": {
+      "order": 9,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "risk-rating": {
+      "order": 10,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {
+        "rating-current-on-file": { "include": ["Annual Review", "Modification"] }
+      }
+    },
+    "rm-commentary": {
+      "order": 11,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "recommendation": {
+      "order": 12,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "exhibit-a": {
+      "order": 13,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "exhibit-b": {
+      "order": 14,
+      "include": ["New Money", "Annual Review"],
+      "subsections": {}
+    },
+    "exhibit-c": {
+      "order": 15,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "exhibit-d": {
+      "order": 16,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    },
+    "exhibit-e": {
+      "order": 17,
+      "include": ["New Money", "Annual Review", "Modification"],
+      "subsections": {}
+    }
+  }
+}

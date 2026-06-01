@@ -364,6 +364,7 @@
 <!-- =====================================================================
      PAGE 1 — COVER
      ===================================================================== -->
+<!-- BEGIN cover -->
 <section class="page cover">
   <div class="cover-header">
     <div class="cover-logo">
@@ -385,7 +386,8 @@
       <div class="cover-eyebrow">Truist — Wholesale Banking — Commercial Banking</div>
       <h1 class="cover-title">Commercial Credit Memo</h1>
       <p class="cover-subtitle">{{MEMO_TYPE}}</p>
-      <!-- e.g., "Annual Review", "Renewal", "Interim Review", "New Money Request" -->
+      <!-- {{MEMO_TYPE}} is injected by assemble-memo.mjs from the event type's
+           memoTypeLabel in memo-config.json: "New Money Request" | "Annual Review" | "Modification" -->
     </div>
 
     <div class="cover-borrower-block">
@@ -414,10 +416,12 @@
         <div class="label">Proposed Risk Rating</div>
         <div class="value">{{PROPOSED_RISK_RATING}}</div>
       </div>
+      <!-- BEGIN cover-current-rating -->
       <div>
         <div class="label">Current Risk Rating (on file)</div>
         <div class="value">{{CURRENT_RISK_RATING}}</div>
       </div>
+      <!-- END cover-current-rating -->
     </div>
   </div>
 
@@ -425,11 +429,13 @@
     Truist — Internal — Draft, Pending Credit Committee Review
   </div>
 </section>
+<!-- END cover -->
 
 
 <!-- =====================================================================
      PAGE 2 — EXECUTIVE SUMMARY
      ===================================================================== -->
+<!-- BEGIN exec-summary -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -477,11 +483,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exec-summary -->
 
 
 <!-- =====================================================================
      PAGE 3 — LOAN REQUEST AND USE OF PROCEEDS
      ===================================================================== -->
+<!-- BEGIN loan-request -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -510,16 +518,29 @@
     </tbody>
   </table>
 
+  <!-- BEGIN existing-vs-proposed -->
+  <h3 class="subsection">Existing vs. Proposed Terms</h3>
+  <table>
+    <thead>
+      <tr><th>Term</th><th>Existing</th><th>Proposed</th></tr>
+    </thead>
+    <tbody>{{EXISTING_VS_PROPOSED_ROWS}}</tbody>
+  </table>
+  <p>{{MODIFICATION_SUMMARY}}</p>
+  <!-- END existing-vs-proposed -->
+
   <h3 class="subsection">Use of Proceeds</h3>
   <p>{{USE_OF_PROCEEDS}}</p>
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END loan-request -->
 
 
 <!-- =====================================================================
      PAGE 4 — BORROWER OVERVIEW
      ===================================================================== -->
+<!-- BEGIN borrower-overview -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -528,12 +549,15 @@
     <h2 class="section-title">Borrower Overview</h2>
   </div>
 
+  <!-- BEGIN history -->
   <h3 class="subsection">History</h3>
   <p>{{BORROWER_HISTORY}}</p>
+  <!-- END history -->
 
   <h3 class="subsection">Ownership</h3>
   <p>{{BORROWER_OWNERSHIP}}</p>
 
+  <!-- BEGIN segments -->
   <h3 class="subsection">Operating Segments</h3>
   <table>
     <thead>
@@ -541,12 +565,17 @@
     </thead>
     <tbody>{{SEGMENT_ROWS}}</tbody>
   </table>
+  <!-- END segments -->
 
+  <!-- BEGIN end-markets -->
   <h3 class="subsection">End Markets</h3>
   <p>{{END_MARKETS}}</p>
+  <!-- END end-markets -->
 
+  <!-- BEGIN geography -->
   <h3 class="subsection">Geographic Footprint</h3>
   <p>{{GEOGRAPHY}}</p>
+  <!-- END geography -->
 
   <h3 class="subsection">Customer Concentration</h3>
   <p>{{CUSTOMER_CONCENTRATION}}</p>
@@ -556,11 +585,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END borrower-overview -->
 
 
 <!-- =====================================================================
      PAGE 5 — INDUSTRY / MACRO ANALYSIS
      ===================================================================== -->
+<!-- BEGIN industry-macro -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -589,11 +620,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END industry-macro -->
 
 
 <!-- =====================================================================
      PAGE 6 — FINANCIAL ANALYSIS
      ===================================================================== -->
+<!-- BEGIN financial-analysis -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -660,11 +693,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END financial-analysis -->
 
 
 <!-- =====================================================================
      PAGE 7 — PEER COMPARISON
      ===================================================================== -->
+<!-- BEGIN peer-comparison -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -709,11 +744,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END peer-comparison -->
 
 
 <!-- =====================================================================
      PAGE 8 — COLLATERAL ANALYSIS
      ===================================================================== -->
+<!-- BEGIN collateral -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -733,11 +770,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END collateral -->
 
 
 <!-- =====================================================================
      PAGE 9 — COVENANT COMPLIANCE
      ===================================================================== -->
+<!-- BEGIN covenant-compliance -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -768,11 +807,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END covenant-compliance -->
 
 
 <!-- =====================================================================
      PAGE 10 — RISK RATING
      ===================================================================== -->
+<!-- BEGIN risk-rating -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -783,8 +824,10 @@
 
   <div class="callout">
     <strong>Proposed Risk Rating:</strong> {{PROPOSED_RISK_RATING_DETAIL}}<br>
+    <!-- BEGIN rating-current-on-file -->
     <strong>Current Rating on File:</strong> {{CURRENT_RISK_RATING_DETAIL}}<br>
     <strong>Change:</strong> {{RATING_CHANGE_DESCRIPTION}}
+    <!-- END rating-current-on-file -->
   </div>
 
   <h3 class="subsection">Rationale</h3>
@@ -801,11 +844,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END risk-rating -->
 
 
 <!-- =====================================================================
      PAGE 11 — RM COMMENTARY
      ===================================================================== -->
+<!-- BEGIN rm-commentary -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -823,11 +868,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END rm-commentary -->
 
 
 <!-- =====================================================================
      PAGE 12 — RECOMMENDATION
      ===================================================================== -->
+<!-- BEGIN recommendation -->
 <section class="page">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
 
@@ -852,11 +899,13 @@
 
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END recommendation -->
 
 
 <!-- =====================================================================
      EXHIBITS — EACH ON ITS OWN PAGE
      ===================================================================== -->
+<!-- BEGIN exhibit-a -->
 <section class="page exhibit">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
   <div class="section-header">
@@ -866,7 +915,9 @@
   {{EXHIBIT_A_FULL_SPREAD}}
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exhibit-a -->
 
+<!-- BEGIN exhibit-b -->
 <section class="page exhibit">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
   <div class="section-header">
@@ -876,7 +927,9 @@
   {{EXHIBIT_B_PEER_DETAIL}}
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exhibit-b -->
 
+<!-- BEGIN exhibit-c -->
 <section class="page exhibit">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
   <div class="section-header">
@@ -886,7 +939,9 @@
   {{EXHIBIT_C_COVENANT_TRACE}}
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exhibit-c -->
 
+<!-- BEGIN exhibit-d -->
 <section class="page exhibit">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
   <div class="section-header">
@@ -897,7 +952,9 @@
   {{EXHIBIT_D_SOURCES}}
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exhibit-d -->
 
+<!-- BEGIN exhibit-e -->
 <section class="page exhibit">
   <div class="classification">Truist — Internal — Draft, Pending Credit Committee Review</div>
   <div class="section-header">
@@ -907,6 +964,7 @@
   {{EXHIBIT_E_METHODOLOGY_NOTES}}
   <div class="classification-footer">Truist — Internal — Draft, Pending Credit Committee Review</div>
 </section>
+<!-- END exhibit-e -->
 
 </body>
 </html>
